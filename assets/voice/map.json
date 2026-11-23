@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-23T17:45:13.569Z",
+  "basePath": "assets/voice/",
+  "note": "Battute scoperte automaticamente dalle sottocartelle di esclamazioni/. La categoria \"bomb\" è riservata ai lanci di ordigni; \"generic\" è la chiacchiera random.",
+  "categories": {
+    "baby": [
+      {
+        "file": "baby/baby_crying.wav",
+        "source": "esclamazioni/civili/baby/baby_crying.wav",
+        "duration": 14.128,
+        "peak": 0.55,
+        "rms": 0.0694,
+        "gainApplied": 0.899,
+        "bytes": 1356400,
+        "sha256": "f56307740831db582246efafad8156fb638f03487ab34d0cefe2908f7ae796af"
+      }
+    ],
+    "civili": [
+      {
+        "file": "civili/dovresti_salvarci.wav",
+        "source": "esclamazioni/civili/dovresti_salvarci.mp3",
+        "duration": 2.145,
+        "peak": 0.55,
+        "rms": 0.0876,
+        "gainApplied": 0.835,
+        "bytes": 206044,
+        "sha256": "ff8f1559d15dc07dad3d68646188ae885cb5eab6afdaa9c4fbc9b7128d9ea7c5"
+      },
+      {
+        "file": "civili/emorroidi.wav",
+        "source": "esclamazioni/civili/emorroidi.mp3",
+        "duration": 4.361,
+        "peak": 0.55,
+        "rms": 0.1165,
+        "gainApplied": 0.612,
+        "bytes": 418720,
+        "sha256": "a7c8e447e8315b8c56381a775c8ebac5cb637533fc44a797442129ccdcc8cd89"
+      },
+      {
+        "file": "civili/giuro_che_ti_sbrano.wav",
+        "source": "esclamazioni/civili/giuro_che_ti_sbrano.mp3",
+        "duration": 2.88,
+        "peak": 0.55,
+        "rms": 0.0653,
+        "gainApplied": 0.794,
+        "bytes": 276566,
+        "sha256": "20e3a2cf451451715dbd997b3754fdfe8fcde8a6a370ee67cfe11a5b958b706f"
+      },
+      {
+        "file": "civili/le_fettine.wav",
+        "source": "esclamazioni/civili/le_fettine.mp3",
+        "duration": 4.145,
+        "peak": 0.55,
+        "rms": 0.0987,
+        "gainApplied": 0.843,
+        "bytes": 398006,
+        "sha256": "c5bf6dd8bf6353d6600b4849563978057761e0ec51feee7483176de49449d530"
+      },
+      {
+        "file": "civili/mamma_mangia_il_cane.wav",
+        "source": "esclamazioni/civili/mamma mangia il cane.mp3",
+        "duration": 4.728,
+        "peak": 0.55,
+        "rms": 0.0639,
+        "gainApplied": 1.582,
+        "bytes": 453936,
+        "sha256": "697a3875c57c680c5f8abf623b1ff4f082925299ddcbe211efe4d27abf83c66a"
+      },
+      {
+        "file": "civili/mamma.wav",
+        "source": "esclamazioni/civili/mamma.mp3",
+        "duration": 4.505,
+        "peak": 0.55,
+        "rms": 0.0849,
+        "gainApplied": 0.6,
+        "bytes": 432556,
+        "sha256": "8584ef2a16a9d7b70bae892defa29c7acb6e92caabda7525232d73076e14fff4"
+      },
+      {
+        "file": "civili/moriremo_tutti.wav",
+        "source": "esclamazioni/civili/moriremo_tutti.mp3",
+        "duration": 8.242,
+        "peak": 0.55,
+        "rms": 0.0733,
+        "gainApplied": 1.245,
+        "bytes": 791290,
+        "sha256": "c22183a92201da95729e7dda183b53f1223060e89f3a197ea53ae86ae6d013dc"
+      },
+      {
+        "file": "civili/morti_ovunque.wav",
+        "source": "esclamazioni/civili/morti_ovunque.mp3",
+        "duration": 4.396,
+        "peak": 0.55,
+        "rms": 0.0901,
+        "gainApplied": 0.586,
+        "bytes": 422102,
+        "sha256": "fdec2c1d058b07ed19d2d5fe82417bb3e50cb24c1c14d7719e4a16949da0e1f9"
+      },
+      {
+        "file": "civili/sei_single.wav",
+        "source": "esclamazioni/civili/sei_single.mp3",
+        "duration": 4.301,
+        "peak": 0.55,
+        "rms": 0.0694,
+        "gainApplied": 0.889,
+        "bytes": 412962,
+        "sha256": "3e7f8a42d4548e9fd980178e041c88e4628a39672a77999faf1f3b49605f758e"
+      }
+    ],
+    "energia": [
+      {
+        "file": "energia/banana.wav",
+        "source": "esclamazioni/energia/banana!.mp3",
+        "duration": 3.548,
+        "peak": 0.55,
+        "rms": 0.0617,
+        "gainApplied": 0.92,
+        "bytes": 340712,
+        "sha256": "9c286c7c3ec34989fe241928b345d1af95bd8b1666f6f96fe4997bf9d38bd18e"
+      },
+      {
+        "file": "energia/calcio_nelle_palle.wav",
+        "source": "esclamazioni/energia/calcio_nelle_palle.mp3",
+        "duration": 2.973,
+        "peak": 0.55,
+        "rms": 0.0787,
+        "gainApplied": 1.563,
+        "bytes": 285484,
+        "sha256": "efb5c3c961d703d942e1c28a7740874169815f62bac58d51fe1894c984911c88"
+      },
+      {
+        "file": "energia/potassio.wav",
+        "source": "esclamazioni/energia/potassio.mp3",
+        "duration": 2.661,
+        "peak": 0.55,
+        "rms": 0.0975,
+        "gainApplied": 1.417,
+        "bytes": 255502,
+        "sha256": "5c1c91224861754ef7fa3715b9b4ed3f187b62b85c6b8e620ded237e84a2b88d"
+      },
+      {
+        "file": "energia/un_altra_banana.wav",
+        "source": "esclamazioni/energia/un altra banana.mp3",
+        "duration": 4.259,
+        "peak": 0.55,
+        "rms": 0.0818,
+        "gainApplied": 0.846,
+        "bytes": 408972,
+        "sha256": "e371e4758295a504fcd5cf267a9d558e89850ae6b3f2eb9e78de76abfeb8cca1"
+      }
+    ],
+    "ferito": [
+      {
+        "file": "ferito/solo_un_grffio.wav",
+        "source": "esclamazioni/ferito/solo_un_grffio.mp3",
+        "duration": 5.141,
+        "peak": 0.55,
+        "rms": 0.0508,
+        "gainApplied": 1.332,
+        "bytes": 493586,
+        "sha256": "d3bd1dc5484cdfd133c9a81ac2fbd15e495fcfda346c1240e6e1f3f08e00f800"
+      },
+      {
+        "file": "ferito/sono_stato_colpito.wav",
+        "source": "esclamazioni/ferito/sono_stato_colpito.mp3",
+        "duration": 4.175,
+        "peak": 0.55,
+        "rms": 0.0624,
+        "gainApplied": 1.149,
+        "bytes": 400906,
+        "sha256": "fe138a9e2c3179afc52d109024f2c203f4d8a02f557d8d734cf7fe6587092a34"
+      }
+    ],
+    "scontro_a_fuoco": [
+      {
+        "file": "scontro_a_fuoco/baciami_il_culo.wav",
+        "source": "esclamazioni/scontro a fuoco/baciami_il_culo.mp3",
+        "duration": 2.247,
+        "peak": 0.55,
+        "rms": 0.0804,
+        "gainApplied": 0.78,
+        "bytes": 215748,
+        "sha256": "978afafb548916129dd9ade8fe078f92b9b3e67780f4736271b84d77cd377e67"
+      },
+      {
+        "file": "scontro_a_fuoco/creapate_tutti.wav",
+        "source": "esclamazioni/scontro a fuoco/creapate_tutti.mp3",
+        "duration": 4.092,
+        "peak": 0.55,
+        "rms": 0.0679,
+        "gainApplied": 0.819,
+        "bytes": 392874,
+        "sha256": "156b7b24d898a3fab72452bf71404c028334211ef5bb69cf117a14da6d80a9cd"
+      },
+      {
+        "file": "scontro_a_fuoco/muori_lurido_bastardo.wav",
+        "source": "esclamazioni/scontro a fuoco/muori_lurido_bastardo.mp3",
+        "duration": 3.911,
+        "peak": 0.55,
+        "rms": 0.0663,
+        "gainApplied": 0.715,
+        "bytes": 375530,
+        "sha256": "abee54c0a6f0907266b4aba66925ddaf595de40a45d826fb016fab257830d5eb"
+      },
+      {
+        "file": "scontro_a_fuoco/non_mi_avrete_mai.wav",
+        "source": "esclamazioni/scontro a fuoco/non_mi_avrete_mai.mp3",
+        "duration": 4.026,
+        "peak": 0.55,
+        "rms": 0.051,
+        "gainApplied": 0.873,
+        "bytes": 386568,
+        "sha256": "a7f80c38f8e2b8cbde87217403ce72258f9d1f095ac13dac6efc6fce3b3f358b"
+      },
+      {
+        "file": "scontro_a_fuoco/risata_isterica_1.wav",
+        "source": "esclamazioni/scontro a fuoco/risata_isterica_1.mp3",
+        "duration": 4.991,
+        "peak": 0.55,
+        "rms": 0.0997,
+        "gainApplied": 0.882,
+        "bytes": 479250,
+        "sha256": "75d7f75f7147377b91683eb55c2197f9d462a797c07b1829ded4bef99d83c0a8"
+      },
+      {
+        "file": "scontro_a_fuoco/risata_isterica_2.wav",
+        "source": "esclamazioni/scontro a fuoco/risata_isterica_2.mp3",
+        "duration": 5.101,
+        "peak": 0.55,
+        "rms": 0.0881,
+        "gainApplied": 0.756,
+        "bytes": 489776,
+        "sha256": "b9fbd2a1d7b8cda898e38624323a4b9217da10218c931769c733bb88fcdd21e5"
+      }
+    ],
+    "bomb": [
+      {
+        "file": "bomb/canestro_baby.wav",
+        "source": "esclamazioni/scontro a fuoco/bombe/canestro_baby.mp3",
+        "duration": 2.893,
+        "peak": 0.55,
+        "rms": 0.0749,
+        "gainApplied": 0.979,
+        "bytes": 277798,
+        "sha256": "a26f2f9e625bee24ef3df37ff5362a4e0e6ec8a09e6855b7e4fd138634115568"
+      },
+      {
+        "file": "bomb/supposta_nel_culo.wav",
+        "source": "esclamazioni/scontro a fuoco/bombe/supposta_nel_culo.mp3",
+        "duration": 3.579,
+        "peak": 0.55,
+        "rms": 0.0859,
+        "gainApplied": 0.997,
+        "bytes": 343624,
+        "sha256": "146258402a8626fdb8df9473068e81baa1f9d999acf01c3972999b7902bce5ac"
+      }
+    ]
+  },
+  "counts": {
+    "baby": 1,
+    "civili": 9,
+    "energia": 4,
+    "ferito": 2,
+    "scontro_a_fuoco": 6,
+    "bomb": 2
+  }
+}

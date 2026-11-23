@@ -1,0 +1,583 @@
+{
+  "version": 1,
+  "generatedAt": "2026-11-23T17:08:10.696Z",
+  "basePath": "assets/audio/",
+  "note": "Campioni esterni mappati per nome file. I livelli sono normalizzati sul picco del suono procedurale corrispondente (A/B a parità di picco). Gli id assenti da \"samples\" continuano a usare la sintesi procedurale.",
+  "normalizedTo": "48 kHz PCM16 stereo, silenzio iniziale tagliato",
+  "samples": {
+    "building_collapse": {
+      "file": "building_collapse.wav",
+      "source": "building_collapse.wav",
+      "match": "alias",
+      "duration": 2,
+      "peak": 0.4451,
+      "rms": 0.0753,
+      "gainApplied": 0.5145,
+      "bytes": 384078,
+      "sha256": "c0bea94f028a7c3eb7573c6bed47d559eb5b386d41398911b543bf293a65a7f7",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "building_collapse.wav",
+          "source": "building_collapse.wav",
+          "match": "alias",
+          "duration": 2,
+          "peak": 0.4451,
+          "rms": 0.0753,
+          "gainApplied": 0.5145,
+          "bytes": 384078,
+          "sha256": "c0bea94f028a7c3eb7573c6bed47d559eb5b386d41398911b543bf293a65a7f7",
+          "mixGain": 1
+        }
+      ]
+    },
+    "reload_cerberusSawedOff": {
+      "file": "reload_cerberusSawedOff.wav",
+      "source": "cerberuss_reloading.wav",
+      "match": "alias",
+      "duration": 1.055,
+      "peak": 0.3096,
+      "rms": 0.0212,
+      "gainApplied": 0.3218,
+      "bytes": 202582,
+      "sha256": "08b3bc17155d585f20dda8159dbf43c23bce3e680b3911b3e08a605c4d9b4b00",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "reload_cerberusSawedOff.wav",
+          "source": "cerberuss_reloading.wav",
+          "match": "alias",
+          "duration": 1.055,
+          "peak": 0.3096,
+          "rms": 0.0212,
+          "gainApplied": 0.3218,
+          "bytes": 202582,
+          "sha256": "08b3bc17155d585f20dda8159dbf43c23bce3e680b3911b3e08a605c4d9b4b00",
+          "mixGain": 1
+        }
+      ]
+    },
+    "zombie_groan": {
+      "file": "zombie_groan.wav",
+      "source": "close_zombie_groans.wav",
+      "match": "alias",
+      "duration": 3.529,
+      "peak": 0.2182,
+      "rms": 0.0576,
+      "gainApplied": 0.2182,
+      "bytes": 677734,
+      "sha256": "e77c33d3b1101dab692a31d4857c655bb15bbde92601c837259457bfa1ff7f4e",
+      "mixGain": 0.8,
+      "minInterval": 2000,
+      "maxSimul": 1,
+      "variants": [
+        {
+          "file": "zombie_groan.wav",
+          "source": "close_zombie_groans.wav",
+          "match": "alias",
+          "duration": 3.529,
+          "peak": 0.2182,
+          "rms": 0.0576,
+          "gainApplied": 0.2182,
+          "bytes": 677734,
+          "sha256": "e77c33d3b1101dab692a31d4857c655bb15bbde92601c837259457bfa1ff7f4e",
+          "mixGain": 0.8,
+          "minInterval": 2000,
+          "maxSimul": 1
+        }
+      ]
+    },
+    "weapon_dryfire": {
+      "file": "weapon_dryfire.wav",
+      "source": "dryfire.wav",
+      "match": "alias",
+      "duration": 0.396,
+      "peak": 0.0658,
+      "rms": 0.0046,
+      "gainApplied": 0.074,
+      "bytes": 76098,
+      "sha256": "63d95d59d0c67660405d99ef2c9048371e52ace0a6305769869e86910766bdc8",
+      "mixGain": 1,
+      "repeat": 2,
+      "repeatStep": 0.16,
+      "minInterval": 260,
+      "maxSimul": 2,
+      "variants": [
+        {
+          "file": "weapon_dryfire.wav",
+          "source": "dryfire.wav",
+          "match": "alias",
+          "duration": 0.396,
+          "peak": 0.0658,
+          "rms": 0.0046,
+          "gainApplied": 0.074,
+          "bytes": 76098,
+          "sha256": "63d95d59d0c67660405d99ef2c9048371e52ace0a6305769869e86910766bdc8",
+          "mixGain": 1,
+          "repeat": 2,
+          "repeatStep": 0.16,
+          "minInterval": 260,
+          "maxSimul": 2
+        }
+      ]
+    },
+    "zombie_spawn": {
+      "file": "zombie_spawn.wav",
+      "source": "far_zombie_groans.wav",
+      "match": "alias",
+      "duration": 1.921,
+      "peak": 0.1611,
+      "rms": 0.0272,
+      "gainApplied": 0.8087,
+      "bytes": 368978,
+      "sha256": "610fa18c2952949597afb8d39e51ed7684307a5efaff36bd02f76264f1b4edbf",
+      "mixGain": 0.9,
+      "minInterval": 900,
+      "maxSimul": 2,
+      "variants": [
+        {
+          "file": "zombie_spawn.wav",
+          "source": "far_zombie_groans.wav",
+          "match": "alias",
+          "duration": 1.921,
+          "peak": 0.1611,
+          "rms": 0.0272,
+          "gainApplied": 0.8087,
+          "bytes": 368978,
+          "sha256": "610fa18c2952949597afb8d39e51ed7684307a5efaff36bd02f76264f1b4edbf",
+          "mixGain": 0.9,
+          "minInterval": 900,
+          "maxSimul": 2
+        },
+        {
+          "file": "zombie_spawn__v2.wav",
+          "source": "zombie_approaching.wav",
+          "match": "alias",
+          "duration": 2.732,
+          "peak": 0.1611,
+          "rms": 0.0082,
+          "gainApplied": 0.2009,
+          "bytes": 524650,
+          "sha256": "1ccb7046663f91bbc1127ba9f3ce9579782c2c83923f5e7b17a7e94ee2c2c3da",
+          "mixGain": 0.9,
+          "minInterval": 900,
+          "maxSimul": 2
+        }
+      ]
+    },
+    "explosion_frag": {
+      "file": "explosion_frag.wav",
+      "source": "granade explosion.wav",
+      "match": "alias",
+      "duration": 2,
+      "peak": 0.6447,
+      "rms": 0.0799,
+      "gainApplied": 1.0356,
+      "bytes": 384078,
+      "sha256": "4cfbee27575f7db7fd3a9bb63493459c2dc82983b306091a91bb2b25b939175b",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "explosion_frag.wav",
+          "source": "granade explosion.wav",
+          "match": "alias",
+          "duration": 2,
+          "peak": 0.6447,
+          "rms": 0.0799,
+          "gainApplied": 1.0356,
+          "bytes": 384078,
+          "sha256": "4cfbee27575f7db7fd3a9bb63493459c2dc82983b306091a91bb2b25b939175b",
+          "mixGain": 1
+        }
+      ]
+    },
+    "impact_wall": {
+      "file": "impact_wall.wav",
+      "source": "impact_wall.wav",
+      "match": "alias",
+      "duration": 0.486,
+      "peak": 0.05,
+      "rms": 0.0031,
+      "gainApplied": 0.2119,
+      "bytes": 93482,
+      "sha256": "21311da86f71e46a95a38b4e702bb3d07563f3c95e57a18ace0f7e6ca72d5f94",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "impact_wall.wav",
+          "source": "impact_wall.wav",
+          "match": "alias",
+          "duration": 0.486,
+          "peak": 0.05,
+          "rms": 0.0031,
+          "gainApplied": 0.2119,
+          "bytes": 93482,
+          "sha256": "21311da86f71e46a95a38b4e702bb3d07563f3c95e57a18ace0f7e6ca72d5f94",
+          "mixGain": 1
+        }
+      ]
+    },
+    "reload_oblivionPulse": {
+      "file": "reload_oblivionPulse.wav",
+      "source": "pulsar_reload.wav",
+      "match": "alias",
+      "duration": 0.938,
+      "peak": 0.2407,
+      "rms": 0.0136,
+      "gainApplied": 0.2568,
+      "bytes": 180218,
+      "sha256": "f86a808d4c0d8b5d96539d213fbbe086b5abf71a788b9137889e13cd8c2e0641",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "reload_oblivionPulse.wav",
+          "source": "pulsar_reload.wav",
+          "match": "alias",
+          "duration": 0.938,
+          "peak": 0.2407,
+          "rms": 0.0136,
+          "gainApplied": 0.2568,
+          "bytes": 180218,
+          "sha256": "f86a808d4c0d8b5d96539d213fbbe086b5abf71a788b9137889e13cd8c2e0641",
+          "mixGain": 1
+        }
+      ]
+    },
+    "shot_cerberusSawedOff": {
+      "file": "shot_cerberusSawedOff.wav",
+      "source": "shot_cerberuss.wav",
+      "match": "alias",
+      "duration": 0.486,
+      "peak": 0.5354,
+      "rms": 0.0928,
+      "gainApplied": 0.5961,
+      "bytes": 93486,
+      "sha256": "3caed82cf987d5a801f5aa59e7d8bb6fef7f38804b8e0553fc62e39ae642c490",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "shot_cerberusSawedOff.wav",
+          "source": "shot_cerberuss.wav",
+          "match": "alias",
+          "duration": 0.486,
+          "peak": 0.5354,
+          "rms": 0.0928,
+          "gainApplied": 0.5961,
+          "bytes": 93486,
+          "sha256": "3caed82cf987d5a801f5aa59e7d8bb6fef7f38804b8e0553fc62e39ae642c490",
+          "mixGain": 1
+        }
+      ]
+    },
+    "shot_oblivionPulse": {
+      "file": "shot_oblivionPulse.wav",
+      "source": "shot_pulsar.wav",
+      "match": "alias",
+      "duration": 0.486,
+      "peak": 0.1879,
+      "rms": 0.023,
+      "gainApplied": 0.208,
+      "bytes": 93486,
+      "sha256": "8ab43b60a4e03ebfcc4240809977c6fe5ada803c3446d5c8301adf2795641cf2",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "shot_oblivionPulse.wav",
+          "source": "shot_pulsar.wav",
+          "match": "alias",
+          "duration": 0.486,
+          "peak": 0.1879,
+          "rms": 0.023,
+          "gainApplied": 0.208,
+          "bytes": 93486,
+          "sha256": "8ab43b60a4e03ebfcc4240809977c6fe5ada803c3446d5c8301adf2795641cf2",
+          "mixGain": 1
+        }
+      ]
+    },
+    "shot_valkyrieAR": {
+      "file": "shot_valkyrieAR.wav",
+      "source": "shot_valkyriear.wav",
+      "match": "alias",
+      "duration": 0.806,
+      "peak": 0.4224,
+      "rms": 0.0832,
+      "gainApplied": 0.4464,
+      "bytes": 154926,
+      "sha256": "1b784872185d1ef47e4e6e97e994f032fc5e787ec5c25564772b19fb2447784f",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "shot_valkyrieAR.wav",
+          "source": "shot_valkyriear.wav",
+          "match": "alias",
+          "duration": 0.806,
+          "peak": 0.4224,
+          "rms": 0.0832,
+          "gainApplied": 0.4464,
+          "bytes": 154926,
+          "sha256": "1b784872185d1ef47e4e6e97e994f032fc5e787ec5c25564772b19fb2447784f",
+          "mixGain": 1
+        }
+      ]
+    },
+    "shot_vortex9": {
+      "file": "shot_vortex9.wav",
+      "source": "shot_vortex.wav",
+      "match": "alias",
+      "duration": 0.886,
+      "peak": 0.2481,
+      "rms": 0.0244,
+      "gainApplied": 0.7597,
+      "bytes": 170286,
+      "sha256": "541e37b4bbd336d0c6f01a557ca891177c1c9951c4ed29fadcaae9861b9d86a6",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "shot_vortex9.wav",
+          "source": "shot_vortex.wav",
+          "match": "alias",
+          "duration": 0.886,
+          "peak": 0.2481,
+          "rms": 0.0244,
+          "gainApplied": 0.7597,
+          "bytes": 170286,
+          "sha256": "541e37b4bbd336d0c6f01a557ca891177c1c9951c4ed29fadcaae9861b9d86a6",
+          "mixGain": 1
+        }
+      ]
+    },
+    "reload_valkyrieAR": {
+      "file": "reload_valkyrieAR.wav",
+      "source": "valkyriear_reloading.wav",
+      "match": "alias",
+      "duration": 1.361,
+      "peak": 0.2781,
+      "rms": 0.0198,
+      "gainApplied": 0.3064,
+      "bytes": 261310,
+      "sha256": "1189208e4b12ea4cac8610cdfdd64286de0e77ef4a639e1afc48bcdeea39bcab",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "reload_valkyrieAR.wav",
+          "source": "valkyriear_reloading.wav",
+          "match": "alias",
+          "duration": 1.361,
+          "peak": 0.2781,
+          "rms": 0.0198,
+          "gainApplied": 0.3064,
+          "bytes": 261310,
+          "sha256": "1189208e4b12ea4cac8610cdfdd64286de0e77ef4a639e1afc48bcdeea39bcab",
+          "mixGain": 1
+        }
+      ]
+    },
+    "reload_vortex9": {
+      "file": "reload_vortex9.wav",
+      "source": "vortex_reloading.wav",
+      "match": "alias",
+      "duration": 1.36,
+      "peak": 0.23,
+      "rms": 0.0246,
+      "gainApplied": 0.2543,
+      "bytes": 261198,
+      "sha256": "1e721bf974e762834cda284e3d73efe3860602b657c424e5f32c8021eed8ab35",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "reload_vortex9.wav",
+          "source": "vortex_reloading.wav",
+          "match": "alias",
+          "duration": 1.36,
+          "peak": 0.23,
+          "rms": 0.0246,
+          "gainApplied": 0.2543,
+          "bytes": 261198,
+          "sha256": "1e721bf974e762834cda284e3d73efe3860602b657c424e5f32c8021eed8ab35",
+          "mixGain": 1
+        }
+      ]
+    },
+    "wave_start": {
+      "file": "wave_start.wav",
+      "source": "wave_start.wav",
+      "match": "alias",
+      "duration": 2.453,
+      "peak": 0.3598,
+      "rms": 0.1,
+      "gainApplied": 0.4325,
+      "bytes": 470974,
+      "sha256": "09d45fe30134c9217559f5eb93c8ad58dd0c9b53bd04eba1538d160a7e103cbb",
+      "mixGain": 0.9,
+      "repeat": 3,
+      "repeatGap": 0.15,
+      "maxSimul": 2,
+      "variants": [
+        {
+          "file": "wave_start.wav",
+          "source": "wave_start.wav",
+          "match": "alias",
+          "duration": 2.453,
+          "peak": 0.3598,
+          "rms": 0.1,
+          "gainApplied": 0.4325,
+          "bytes": 470974,
+          "sha256": "09d45fe30134c9217559f5eb93c8ad58dd0c9b53bd04eba1538d160a7e103cbb",
+          "mixGain": 0.9,
+          "repeat": 3,
+          "repeatGap": 0.15,
+          "maxSimul": 2
+        }
+      ]
+    },
+    "zombie_windup": {
+      "file": "zombie_windup.wav",
+      "source": "zombie_attak_1.wav",
+      "match": "alias",
+      "duration": 2,
+      "peak": 0.2732,
+      "rms": 0.0871,
+      "gainApplied": 0.2732,
+      "bytes": 384078,
+      "sha256": "57e847428fa82de790190073391cce4d1f9f0ef24f47f74e6f0ec693e6900a62",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "zombie_windup.wav",
+          "source": "zombie_attak_1.wav",
+          "match": "alias",
+          "duration": 2,
+          "peak": 0.2732,
+          "rms": 0.0871,
+          "gainApplied": 0.2732,
+          "bytes": 384078,
+          "sha256": "57e847428fa82de790190073391cce4d1f9f0ef24f47f74e6f0ec693e6900a62",
+          "mixGain": 1
+        }
+      ]
+    },
+    "zombie_bite": {
+      "file": "zombie_bite.wav",
+      "source": "zombie_bite.wav",
+      "match": "id normalizzato",
+      "duration": 1,
+      "peak": 0.1227,
+      "rms": 0.0148,
+      "gainApplied": 0.1449,
+      "bytes": 192078,
+      "sha256": "8124394718620cbcad27cca1382e39afc592e1075cef9074ef610db80dc787d7",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "zombie_bite.wav",
+          "source": "zombie_bite.wav",
+          "match": "id normalizzato",
+          "duration": 1,
+          "peak": 0.1227,
+          "rms": 0.0148,
+          "gainApplied": 0.1449,
+          "bytes": 192078,
+          "sha256": "8124394718620cbcad27cca1382e39afc592e1075cef9074ef610db80dc787d7",
+          "mixGain": 1
+        }
+      ]
+    },
+    "zombie_death": {
+      "file": "zombie_death.wav",
+      "source": "zombie_death.wav",
+      "match": "id normalizzato",
+      "duration": 1,
+      "peak": 0.1827,
+      "rms": 0.0387,
+      "gainApplied": 0.1827,
+      "bytes": 192078,
+      "sha256": "69044e02d2f5c5d97bfcd7b30e3e29c30b87d2272a421261ed809c24fd472c04",
+      "mixGain": 1,
+      "variants": [
+        {
+          "file": "zombie_death.wav",
+          "source": "zombie_death.wav",
+          "match": "id normalizzato",
+          "duration": 1,
+          "peak": 0.1827,
+          "rms": 0.0387,
+          "gainApplied": 0.1827,
+          "bytes": 192078,
+          "sha256": "69044e02d2f5c5d97bfcd7b30e3e29c30b87d2272a421261ed809c24fd472c04",
+          "mixGain": 1
+        }
+      ]
+    },
+    "amb_drone": {
+      "file": "amb_drone.wav",
+      "source": "zombie_horde_background.wav",
+      "match": "alias",
+      "duration": 15.16,
+      "peak": 0.1796,
+      "rms": 0.0273,
+      "gainApplied": 0.4448,
+      "bytes": 2910798,
+      "sha256": "de47a770f3456b1abd0d814f023218b92f03ed486996a86945d5a8a2d491c3ba",
+      "mixGain": 1,
+      "loop": true,
+      "variants": [
+        {
+          "file": "amb_drone.wav",
+          "source": "zombie_horde_background.wav",
+          "match": "alias",
+          "duration": 15.16,
+          "peak": 0.1796,
+          "rms": 0.0273,
+          "gainApplied": 0.4448,
+          "bytes": 2910798,
+          "sha256": "de47a770f3456b1abd0d814f023218b92f03ed486996a86945d5a8a2d491c3ba",
+          "mixGain": 1,
+          "loop": true
+        }
+      ]
+    }
+  },
+  "music": [
+    {
+      "key": "big",
+      "file": "music_big.wav",
+      "source": "big wave soundtrack.wav",
+      "match": "alias",
+      "duration": 30,
+      "peak": 0.5,
+      "rms": 0.0859,
+      "gainApplied": 0.5,
+      "bytes": 5760078,
+      "sha256": "c15a5b2570516218f2a163099458532cef713d9fd7ffb12f8c2f082fb1853c14",
+      "mixGain": 1
+    },
+    {
+      "key": "mid",
+      "file": "music_mid.wav",
+      "source": "medium wave soundtrack.wav",
+      "match": "alias",
+      "duration": 30,
+      "peak": 0.5,
+      "rms": 0.1149,
+      "gainApplied": 0.5,
+      "bytes": 5760078,
+      "sha256": "4421aaa2c3aa068d69f611ce136cfb8fce4ca3aaff057d7ed06b3ee1dc41544b",
+      "mixGain": 1
+    },
+    {
+      "key": "calm",
+      "file": "music_calm.wav",
+      "source": "no wave soundtrack.wav",
+      "match": "alias",
+      "duration": 30,
+      "peak": 0.5,
+      "rms": 0.1404,
+      "gainApplied": 0.5,
+      "bytes": 5760078,
+      "sha256": "0d4196d69aae6e3b0fc0a7146266eb31a980d8adb1b8a3c751c7247ef9917d39",
+      "mixGain": 1
+    }
+  ],
+  "unmapped": []
+}
