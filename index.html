@@ -9299,9 +9299,20 @@
             if (ENEMIES_ENABLED) startWave(1, performance.now());
         }
 
-        function gameLoop(time) {
-            requestAnimationFrame(gameLoop);
+        // --- SIMULAZIONE A PASSO FISSO -------------------------------------
+        // Il gioco è tarato su 60 fps: i movimenti sono per frame, non per
+        // secondo (player 0.07/frame, zombie 0.012-0.04/frame). Con la sola rAF
+        // la velocità dipendeva dal refresh del monitor e dal carico GPU: a
+        // 120-144 Hz tutto andava 2-2.4x più veloce. Qui la simulazione avanza a
+        // step costanti da 1/60 s mentre il rendering resta a ogni frame, quindi
+        // la velocità è identica a 60, 120 o 144 Hz.
+        const SIM_STEP = 1000 / 60;      // ms per step di simulazione
+        const SIM_MAX_CATCHUP = 100;     // ms: oltre, il tempo perso viene scartato
+        const SIM_MAX_STEPS = 3;         // step massimi per frame (anti spirale)
+        let simAccumulator = 0;
+        let simPrevTime = 0;
 
+        function simulate(time) {
             if (gameStarted && !isGameOver && !levelSummaryOpen && !paused) {
                 updatePlayer();
                 updateAimFromCursor();
@@ -9355,6 +9366,27 @@
                 CometAudio.setThreat((levelSummaryOpen || paused) ? 0 : Math.min(1, zombies.length / 24 + Math.max(0, wave - 1) * 0.05));
                 CometAudio.update(time);
             }
+        }
+
+        // Rendering a ogni frame; la simulazione avanza a passo fisso.
+        function gameLoop(time) {
+            requestAnimationFrame(gameLoop);
+
+            if (!simPrevTime) simPrevTime = time;
+            // clamp: dopo una pausa o una scheda nascosta non si recuperano
+            // secondi di gioco tutti insieme
+            const elapsed = Math.max(0, Math.min(time - simPrevTime, SIM_MAX_CATCHUP));
+            simPrevTime = time;
+            simAccumulator += elapsed;
+
+            let steps = 0;
+            while (simAccumulator >= SIM_STEP && steps < SIM_MAX_STEPS) {
+                simulate(time);
+                simAccumulator -= SIM_STEP;
+                steps++;
+            }
+            // se non si riesce a stare dietro al passo, non cumulare ritardo
+            if (steps === SIM_MAX_STEPS && simAccumulator > SIM_STEP) simAccumulator = SIM_STEP;
 
             renderer.render(scene, camera);
         }
