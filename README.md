@@ -10,9 +10,8 @@ Prototipo di shooter top-down 3D in singolo file HTML (Three.js r128 + Tailwind 
 - `assets/audio/` — campioni audio e `map.json`
 - `assets/voice/` — voci del personaggio e `map.json`
 
-Non incluso in questo repo: `character/`, `character_bundles/`, `character_studio.html`,
-`tools/`, `docs/`, `sfx/` (sorgenti audio). Il personaggio è generato proceduralmente
-in Three.js: nessun modello 3D da scaricare.
+Non incluso in questo repo: `tools/`, `docs/`, `sfx/` (sorgenti audio). Il personaggio è
+generato proceduralmente in Three.js: nessun modello 3D da scaricare.
 
 ## Note tecniche
 
