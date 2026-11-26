@@ -196,8 +196,8 @@
             <p class="mt-4 text-[11px] font-mono text-neutral-500 uppercase tracking-widest leading-relaxed">
                 attraversa la strada da sinistra a destra<br>
                 i civili ti seguono quando sei vicino:<br>
-                portali nella zona di raccolta (verde)<br>
-                tieni premuto H nell'area di esfiltrazione (ambra)<br>
+                portali nel compound recintato e sorvegliato<br>
+                raggiungi la corda dell'elicottero per esfiltrarti<br>
                 parti con 3 caricatori di VORTEX-9, le altre armi<br>
                 si trovano nelle casse (una per livello)<br>
                 il neonato nella culla vale punti extra
@@ -208,7 +208,6 @@
                 <span><b class="text-neutral-300">R</b> ricarica</span>
                 <span><b class="text-neutral-300">F</b> interagisci</span>
                 <span><b class="text-neutral-300">E</b> ordigno</span>
-                <span><b class="text-neutral-300">H</b> esfiltra</span>
                 <span><b class="text-neutral-300">ESC</b> pausa</span>
             </div>
             <button id="start-btn" class="mt-7 w-full py-3 bg-white text-black font-black font-mono uppercase tracking-[0.3em] text-sm hover:bg-neutral-200 transition-colors cursor-pointer">
@@ -241,17 +240,6 @@
                 Continua
             </button>
             <div class="mt-2 text-[9px] font-mono text-neutral-600 uppercase tracking-widest text-center">INVIO / CLIC</div>
-        </div>
-    </div>
-
-    <!-- EXTRACTION HUD: visible only inside the extraction pad -->
-    <div id="extraction-hud"
-        class="fixed bottom-28 left-1/2 -translate-x-1/2 z-20 hidden pointer-events-none px-4 py-2.5 bg-zinc-950/85 border border-amber-400/60 backdrop-blur-md hud-chamfer-tl">
-        <div id="extraction-label" class="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-amber-300 text-center">
-            ESFILTRAZIONE 0% // TIENI PREMUTO H
-        </div>
-        <div class="mt-1.5 h-1.5 w-64 bg-neutral-800">
-            <div id="extraction-bar" class="h-full bg-amber-300" style="width:0%"></div>
         </div>
     </div>
 
@@ -396,6 +384,7 @@
         sampleError: '',
         sampleLoadPromise: null,
         samplePending: 0,
+        worldLoops: Object.create(null),   // id -> loop spazializzato (es. rotore elicottero)
         // --- voci del personaggio (folder-driven, manifest in assets/voice/) ---
         voice: {
             status: 'idle',                  // idle | loading | fetched | ready | error
@@ -413,6 +402,7 @@
             lastLine: Object.create(null),   // cat -> indice ultima battuta
             lastAnyAt: -1e9,                 // cooldown della chiacchiera random
             loop: null,                      // battuta in loop (es. pianto del neonato)
+            lastCategory: '',                // ultima categoria fatta parlare
         },
         voices: [],                        // { id, until, priority }
         lastPlay: Object.create(null),     // id -> ctx.currentTime dell'ultimo play
@@ -1284,6 +1274,19 @@
         });
 
     /* --------------------------- AMBIENZA ----------------------------- */
+    def('helicopter_rotor', { name: 'elicottero — rotore', bus: 'sfx', dur: 3.6, priority: 1, minInterval: 0, maxSimul: 1, reverb: 0.25, gain: 0.75, tags: ['ambience', 'helicopter'] },
+        function (ctx, t0, out) {
+            // pale che battono + rombo: 8 impulsi in 3,4 s
+            for (let i = 0; i < 8; i++) {
+                const t = t0 + i * 0.42;
+                noiseBurst(ctx, out, t, { dur: 0.09, amp: 0.22, type: 'bandpass', f0: 380, f1: 140, q: 1.1, shape: 1 });
+                tone(ctx, out, t, { type: 'sine', f0: 68, f1: 44, dur: 0.12, amp: 0.20, attack: 0.004 });
+            }
+            // corpo continuo
+            noiseBurst(ctx, out, t0, { dur: 3.4, amp: 0.10, type: 'lowpass', f0: 520, f1: 300, q: 0.8, attack: 0.15 });
+            tone(ctx, out, t0, { type: 'sawtooth', f0: 84, f1: 78, dur: 3.4, amp: 0.05, attack: 0.2, filter: { type: 'lowpass', f0: 240, q: 1 } });
+        });
+
     def('amb_wind', { name: 'ambienza — vento industriale', bus: 'amb', dur: 4.0, priority: 0, minInterval: 0, maxSimul: 1, world: false, reverb: 0, gain: 1, tags: ['ambience', 'loop'], loop: true },
         function () { /* gestito dal loop di ambienza, non istanziabile */ });
 
@@ -1619,6 +1622,95 @@
     }
 
     /* ------------------------------------------------------------------ */
+    /* Loop spazializzati (rotore dell'elicottero, ecc.)                   */
+    /* ------------------------------------------------------------------ */
+    // Un campione in loop nella scena: gain, pan e lowpass seguono la distanza
+    // dal giocatore, con smoothing, quindi il volume cresce avvicinandosi.
+
+    function applyWorldLoopSpatial(loop, ctx) {
+        const cat = { world: true };
+        const sp = spatialFor(ctx, cat, { x: loop.x, z: loop.z, gain: loop.baseGain });
+        const t = ctx.currentTime;
+        const target = Math.max(0.0001, sp.gain);
+        try {
+            loop.gain.gain.setTargetAtTime(target, t, 0.15);
+            loop.pan.pan.setTargetAtTime(sp.pan, t, 0.15);
+            loop.lp.frequency.setTargetAtTime(sp.cutoff, t, 0.2);
+        } catch (e) { /* ignora */ }
+        loop.level = target;
+    }
+
+    function startWorldLoop(id, opts) {
+        const o = opts || {};
+        const ctx = state.ctx;
+        if (!ctx || !state.env || !state.samples[id] || !state.samples[id].buffer) return 0;
+        const existing = state.worldLoops[id];
+        if (existing) {
+            // coordinate aggiornate a ogni frame; lo spatial lo applica updateWorldLoops()
+            if (typeof o.x === 'number') existing.x = o.x;
+            if (typeof o.z === 'number') existing.z = o.z;
+            if (typeof o.gain === 'number') existing.baseGain = o.gain;
+            return 1;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = state.samples[id].buffer;
+        src.loop = true;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 20000;
+        lp.Q.value = 0.6;
+        const pan = ctx.createStereoPanner();
+        const gain = ctx.createGain();
+        gain.gain.value = 0.0001;
+        src.connect(lp);
+        lp.connect(pan);
+        pan.connect(gain);
+        gain.connect(state.env.buses.sfx);
+        const loop = {
+            id: id, src: src, lp: lp, pan: pan, gain: gain,
+            x: typeof o.x === 'number' ? o.x : 0,
+            z: typeof o.z === 'number' ? o.z : 0,
+            baseGain: typeof o.gain === 'number' ? o.gain : 1,
+            level: 0
+        };
+        applyWorldLoopSpatial(loop, ctx);
+        try { src.start(ctx.currentTime); } catch (e) { return 0; }
+        state.worldLoops[id] = loop;
+        return 1;
+    }
+
+    function stopWorldLoop(id, fade) {
+        const loop = state.worldLoops[id];
+        if (!loop) return 0;
+        delete state.worldLoops[id];
+        const ctx = state.ctx;
+        const f = fade === undefined ? 0.35 : Math.max(0.05, fade);
+        if (ctx) {
+            const t = ctx.currentTime;
+            try {
+                loop.gain.gain.cancelScheduledValues(t);
+                loop.gain.gain.setTargetAtTime(0.0001, t, f / 3);
+                loop.src.stop(t + f + 0.05);
+            } catch (e) { try { loop.src.stop(); } catch (e2) { /* già fermo */ } }
+            setTimeout(function () {
+                try { loop.lp.disconnect(); loop.pan.disconnect(); loop.gain.disconnect(); } catch (e) { /* ignora */ }
+            }, (f + 0.3) * 1000);
+        } else {
+            try { loop.src.stop(); } catch (e) { /* ignora */ }
+        }
+        return 1;
+    }
+
+    function updateWorldLoops() {
+        if (!state.ctx) return;
+        const ids = Object.keys(state.worldLoops);
+        for (let i = 0; i < ids.length; i++) {
+            const loop = state.worldLoops[ids[i]];
+            if (loop) applyWorldLoopSpatial(loop, state.ctx);
+        }
+    }
+
+    /* ------------------------------------------------------------------ */
     /* Voci del personaggio (battute scoposte dalle cartelle)              */
     /* ------------------------------------------------------------------ */
     // Il manifest è generato da tools/scan_voice.mjs: ogni sottocartella di
@@ -1744,6 +1836,7 @@
         if (pool.length > 1 && idx === state.voice.lastLine[category]) idx = (idx + 1) % pool.length;
         state.voice.lastLine[category] = idx;
         state.voice.lastAt[category] = nowMs;
+        state.voice.lastCategory = category;
         playVoiceLine(pool[idx]);
         return 1;
     }
@@ -1983,6 +2076,7 @@
         try {
             const ctx = state.ctx;
             pruneVoices();
+            updateWorldLoops();
             updateMusic();
 
             // ambienza: cresce con la minaccia, si abbassa fuori partita
@@ -2255,7 +2349,9 @@
                 enabled: state.voice.enabled,
                 plays: state.voice.plays,
                 errors: state.voice.errors,
-                loop: state.voice.loop ? state.voice.loop.category : ''
+                loop: state.voice.loop ? state.voice.loop.category : '',
+            worldLoops: Object.keys(state.worldLoops),
+                last: state.voice.lastCategory
             },
             ambience: state.ambNodes ? (state.ambNodes.sampled ? 'sample' : 'synth') : 'off',
             threat: state.threat,
@@ -2295,6 +2391,7 @@
             if (v !== state.samplesEnabled) {
                 state.samplesEnabled = v;
                 stopAmbience();          // rigenera subito ambienza sample/synth
+                Object.keys(state.worldLoops).forEach(function (id) { stopWorldLoop(id, 0.15); });
             }
             return state.samplesEnabled;
         },
@@ -2312,6 +2409,10 @@
         setVoiceEnabled: setVoiceEnabled,
         isVoiceEnabled: function () { return state.voice.enabled; },
         hasVoiceCategory: hasVoiceCategory,
+        startWorldLoop: startWorldLoop,
+        stopWorldLoop: stopWorldLoop,
+        worldLoopActive: function (id) { return !!state.worldLoops[id]; },
+        worldLoopLevel: function (id) { return state.worldLoops[id] ? state.worldLoops[id].level : 0; },
         startVoiceLoop: startVoiceLoop,
         stopVoiceLoop: stopVoiceLoop,
         voiceLoopActive: function () { return !!(state.voice.loop && state.voice.loop.category); },
@@ -2391,12 +2492,19 @@
         // Arena Constants (Width tripled: 120, Depth/Height unchanged: 40)
         // The playfield is a long narrow strip: you travel left -> right.
         const ARENA_WIDTH = 250;
-        const ARENA_DEPTH = 40;
+        const ARENA_DEPTH = 120;                // bounding box: the L lives inside it
         const HALF_WIDTH = ARENA_WIDTH / 2;     // 125
-        const HALF_DEPTH = ARENA_DEPTH / 2;     // 13
-        // visual grass extends well past the invisible bounds
-        const GRASS_WIDTH = 340;
-        const GRASS_DEPTH = 120;
+        const HALF_DEPTH = ARENA_DEPTH / 2;     // 60
+        // visual grass extends well past the playable bounds
+        const GRASS_WIDTH = 360;
+        const GRASS_DEPTH = 200;
+
+        // ---- SHAPE: the town is an L ----
+        //  A) main street: |x| <= HALF_WIDTH, |z| <= ARM_HALF_Z
+        //  B) north wing:  WING_X0..HALF_WIDTH, ARM_HALF_Z..WING_Z1  (safe compound)
+        const ARM_HALF_Z = 18;
+        const WING_X0 = 32;
+        const WING_Z1 = 58;
 
         // Creative Weapons Arsenal Catalog
         const WEAPONS = {
@@ -2531,12 +2639,23 @@
         const KILLS_PER_AMMO_DROP = 4;
         const MAX_WEAPON_UNLOCKS_PER_LEVEL = 1;
         const CRATE_RANGE = 2.1;
-        // ---- right end of the level: a collection area for the civilians and
-        //      an extraction pad where H (held) ends the level. No more auto-gate.
-        const COLLECTION_X = HALF_WIDTH - 21;
-        const EXTRACTION_X = HALF_WIDTH - 9;
-        const ZONE_HALF_X = 4.4;
-        const ZONE_HALF_Z = 4.4;
+        // ---- safe compound in the north wing: barbed-wire fence, a safe house
+        //      and the helipad where the extraction helicopter hovers.
+        const COMPOUND_MIN_X = 64, COMPOUND_MAX_X = 94;
+        const COMPOUND_MIN_Z = 30, COMPOUND_MAX_Z = 54;
+        const COMPOUND_GATE_MIN_X = 73, COMPOUND_GATE_MAX_X = 79;
+        const HELI_X = 79, HELI_Z = 44;
+        const HELI_HOVER_Y = 10.5;
+
+        // ---- SHAPE HELPERS ----
+        function insidePlayable(x, z, margin) {
+            const m = margin || 0;
+            if (x >= -HALF_WIDTH + m && x <= HALF_WIDTH - m &&
+                z >= -ARM_HALF_Z + m && z <= ARM_HALF_Z - m) return true;
+            if (x >= WING_X0 + m && x <= HALF_WIDTH - m &&
+                z >= ARM_HALF_Z - 0.001 && z <= WING_Z1 - m) return true;
+            return false;
+        }
 
         // Weapon Level Scaling Multipliers (Levels 1, 2, 3)
         const WEAPON_LEVEL_SCALING = {
@@ -3024,6 +3143,16 @@
             grass.position.y = -0.01;
             grass.receiveShadow = true;
             scene.add(grass);
+
+            // Packed-dirt yard of the north wing (safe compound side)
+            const yardGeo = new THREE.PlaneGeometry(HALF_WIDTH - WING_X0 + 4, WING_Z1 - ARM_HALF_Z + 4);
+            yardGeo.rotateX(-Math.PI / 2);
+            const yard = new THREE.Mesh(yardGeo, new THREE.MeshStandardMaterial({
+                map: makeDirtTexture(), color: 0xa89a80, roughness: 1.0
+            }));
+            yard.position.set((WING_X0 + HALF_WIDTH) / 2, 0.011, (ARM_HALF_Z + WING_Z1) / 2);
+            yard.receiveShadow = true;
+            scene.add(yard);
 
             // Scenic dirt track winding between the habitations
             const dirtTex = makeDirtTexture();
@@ -4342,10 +4471,11 @@
         const crates = [];            // { group, lid, x, z, opened, lidT }
         let collectionZone = null;
         let extractionZone = null;
-        let extractionHoldStart = 0;
-        let extractionHudShown = false;
-        let extractionHudPct = -1;
-        const EXTRACTION_HOLD_MS = 1600;
+        // ---- extraction helicopter ----
+        let heli = null;
+        let extractionInProgress = false;
+        let heliQuotaWarnAt = 0;
+        let lastHeliRotorAt = -1e9;
         // ---- pause menu ----
         let paused = false;
         // ---- level summary ----
@@ -4412,6 +4542,7 @@
             for (let i = 0; i < 80; i++) {
                 const x = -HALF_WIDTH + 6 + Math.random() * (ARENA_WIDTH - 14);
                 const z = pathZAt(x) + (Math.random() * 2 - 1) * 7;
+                if (!insidePlayable(x, z, 1.2)) continue;
                 let bad = false;
                 for (const h of houses) {
                     if (x > h.minX - margin && x < h.maxX + margin && z > h.minZ - margin && z < h.maxZ + margin) { bad = true; break; }
@@ -4456,7 +4587,7 @@
                 used.push(bx);
                 const gapZ = pathZAt(bx);          // the only way through is on the street
                 const gapHalf = 2.6;
-                const lim = HALF_DEPTH - 1.2;
+                const lim = ARM_HALF_Z - 0.9;
                 const segments = [
                     [-lim, Math.max(-lim, gapZ - gapHalf)],
                     [Math.min(lim, gapZ + gapHalf), lim]
@@ -5214,17 +5345,17 @@
         // civilians are gathered in the first stretch of the street, so the
         // horde never spawns on top of them
         function civSpawnMaxX() {
-            return -HALF_WIDTH + 22 + ARENA_WIDTH * 0.36 + 6;
+            return -HALF_WIDTH + 22 + ARENA_WIDTH * 0.5 + 6;
         }
 
         function spawnCivilians(count) {
             civilianTotal = count;
             civiliansSaved = 0;
-            levelQuota = Math.max(2, Math.round(count * 0.5));
+            levelQuota = Math.max(3, Math.round(count * 0.45));
             for (let i = 0; i < count; i++) {
                 // spread along the street: they have to be gathered and escorted
                 const t = (i + 0.5) / count;
-                const x = -HALF_WIDTH + 22 + t * (ARENA_WIDTH * 0.36) + (Math.random() - 0.5) * 6;
+                const x = -HALF_WIDTH + 22 + t * (ARENA_WIDTH * 0.5) + (Math.random() - 0.5) * 6;
                 const z = pathZAt(x) + (Math.random() - 0.5) * 5;
                 const profile = makeCivilianProfile();
                 const rig = createCivilianMesh(profile);
@@ -5468,12 +5599,12 @@
             score += CIV_FREE_POINTS + (c.profile && c.profile.child ? 1 : 0);
             // parking slot in the zone: a small grid, never on top of each other
             const idx = civilians.filter(o => o.collected && o !== c).length;
-            const col = idx % 3;
-            const row = Math.floor(idx / 3);
+            const col = idx % 4;
+            const row = Math.floor(idx / 4);
             c.group.position.set(
-                COLLECTION_X + 1.3 + row * 1.15,
+                COMPOUND_MIN_X + 3 + col * 1.5,
                 0,
-                pathZAt(COLLECTION_X) - 2.4 + col * 1.35
+                COMPOUND_MIN_Z + 3 + row * 1.5
             );
             c.group.rotation.y = Math.PI;
             sfx('civil_rescue', { x: c.group.position.x, z: c.group.position.z });
@@ -5515,6 +5646,13 @@
                 // the infection runs its course
                 if (c.infected && performance.now() >= c.turnAt) {
                     turnCivilianIntoZombie(c);
+                    continue;
+                }
+
+                // escorted civilians that reach the compound are delivered (safe)
+                if (!c.collected && c.rescued && !c.infected &&
+                    insideCollection(c.group.position.x, c.group.position.z)) {
+                    collectCivilian(c);
                     continue;
                 }
 
@@ -5763,51 +5901,223 @@
         // ---- collection / extraction pads: painted ground markers + light FX,
         //      no solid geometry (nothing to break, nothing to walk around).
         function insideCollection(x, z) {
-            return Math.abs(x - COLLECTION_X) < ZONE_HALF_X &&
-                   Math.abs(z - pathZAt(COLLECTION_X)) < ZONE_HALF_Z;
+            return x > COMPOUND_MIN_X + 0.9 && x < COMPOUND_MAX_X - 0.9 &&
+                   z > COMPOUND_MIN_Z + 0.9 && z < COMPOUND_MAX_Z - 0.9;
         }
 
         function insideExtraction(x, z) {
-            return Math.abs(x - EXTRACTION_X) < ZONE_HALF_X &&
-                   Math.abs(z - pathZAt(EXTRACTION_X)) < ZONE_HALF_Z;
+            return Math.hypot(x - HELI_X, z - HELI_Z) < 3.1;
         }
 
-        function makeZonePad(x, z, radius, color, tall) {
+        // ---- city perimeter + compound fence: concrete base, posts, barbed wire ----
+        const matPerimeter = new THREE.MeshStandardMaterial({ color: 0x8d8778, roughness: 0.96, metalness: 0.03 });
+        const matFencePost = new THREE.MeshStandardMaterial({ color: 0x6b6b63, roughness: 0.55, metalness: 0.55 });
+        const matFenceWire = new THREE.MeshStandardMaterial({ color: 0x8a8a82, roughness: 0.45, metalness: 0.7 });
+
+        function buildFenceRun(x1, z1, x2, z2) {
+            const horizontal = Math.abs(x2 - x1) >= Math.abs(z2 - z1);
+            const len = Math.hypot(x2 - x1, z2 - z1);
+            if (len < 0.4) return;
+            const cx = (x1 + x2) / 2, cz = (z1 + z2) / 2;
+            const T = 0.5;
             const g = new THREE.Group();
-            g.position.set(x, 0, z);
-            const ringGeo = new THREE.RingGeometry(radius * 0.84, radius, 48);
-            ringGeo.rotateX(-Math.PI / 2);
-            const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({
-                color: color, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false
-            }));
-            ring.position.y = 0.045;
-            g.add(ring);
-            const discGeo = new THREE.CircleGeometry(radius * 0.84, 40);
-            discGeo.rotateX(-Math.PI / 2);
-            const disc = new THREE.Mesh(discGeo, new THREE.MeshBasicMaterial({
-                color: color, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false
-            }));
-            disc.position.y = 0.04;
-            g.add(disc);
-            const cols = [];
-            for (let i = 0; i < 4; i++) {
-                const a = Math.PI / 4 + i * Math.PI / 2;
-                const col = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.07, 0.07, tall ? 3.4 : 1.6, 6, 1, true),
-                    new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+
+            const base = new THREE.Mesh(
+                new THREE.BoxGeometry(horizontal ? len : T, 1.1, horizontal ? T : len),
+                matPerimeter
+            );
+            base.position.set(cx, 0.55, cz);
+            base.castShadow = true;
+            base.receiveShadow = true;
+            g.add(base);
+
+            const nPosts = Math.max(2, Math.round(len / 3.2));
+            for (let i2 = 0; i2 <= nPosts; i2++) {
+                const t = i2 / nPosts;
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75, 5), matFencePost);
+                post.position.set(x1 + (x2 - x1) * t, 1.1 + 0.87, z1 + (z2 - z1) * t);
+                post.castShadow = true;
+                g.add(post);
+            }
+            for (let w = 0; w < 3; w++) {
+                const y = 1.4 + w * 0.45;
+                const wire = new THREE.Mesh(
+                    new THREE.BoxGeometry(horizontal ? len : 0.025, 0.025, horizontal ? 0.025 : len),
+                    matFenceWire
                 );
-                col.position.set(Math.cos(a) * radius * 0.92, (tall ? 3.4 : 1.6) / 2, Math.sin(a) * radius * 0.92);
-                g.add(col);
-                cols.push(col);
+                wire.position.set(cx, y, cz);
+                g.add(wire);
+            }
+            // barbs along the top wire
+            const nb = Math.floor(len / 1.7);
+            if (nb > 0) {
+                const barbs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.022, 0.022), matFenceWire, nb);
+                const m4 = new THREE.Matrix4();
+                const q = new THREE.Quaternion();
+                const v = new THREE.Vector3();
+                const sc = new THREE.Vector3(1, 1, 1);
+                const axis = new THREE.Vector3(horizontal ? 0 : 1, 1, horizontal ? 1 : 0).normalize();
+                for (let b = 0; b < nb; b++) {
+                    const t = (b + 0.5) / nb;
+                    v.set(x1 + (x2 - x1) * t, 2.28, z1 + (z2 - z1) * t);
+                    q.setFromAxisAngle(axis, Math.PI / 4);
+                    m4.compose(v, q, sc);
+                    barbs.setMatrixAt(b, m4);
+                }
+                barbs.instanceMatrix.needsUpdate = true;
+                g.add(barbs);
             }
             scene.add(g);
             streetProps.push(g);
-            return { group: g, ring: ring, disc: disc, cols: cols, x: x, z: z };
+
+            if (horizontal) addStaticCollider(Math.min(x1, x2), Math.max(x1, x2), cz - T / 2, cz + T / 2, true);
+            else addStaticCollider(cx - T / 2, cx + T / 2, Math.min(z1, z2), Math.max(z1, z2), true);
         }
 
-        function buildExtractionZones() {
-            collectionZone = makeZonePad(COLLECTION_X, pathZAt(COLLECTION_X), 4.2, 0x7de3a8, false);
-            extractionZone = makeZonePad(EXTRACTION_X, pathZAt(EXTRACTION_X), 4.2, 0xffc86b, true);
+        function buildPerimeter() {
+            // south wall of the street
+            buildFenceRun(-HALF_WIDTH, -ARM_HALF_Z, HALF_WIDTH, -ARM_HALF_Z);
+            // north wall of the street, only west of the wing opening
+            buildFenceRun(-HALF_WIDTH, ARM_HALF_Z, WING_X0, ARM_HALF_Z);
+            // west end
+            buildFenceRun(-HALF_WIDTH, -ARM_HALF_Z, -HALF_WIDTH, ARM_HALF_Z);
+            // east end (street + wing)
+            buildFenceRun(HALF_WIDTH, -ARM_HALF_Z, HALF_WIDTH, WING_Z1);
+            // wing: west side and far north side
+            buildFenceRun(WING_X0, ARM_HALF_Z, WING_X0, WING_Z1);
+            buildFenceRun(WING_X0, WING_Z1, HALF_WIDTH, WING_Z1);
+        }
+
+        function buildCompound() {
+            // fenced enclosure with one gate facing the street
+            buildFenceRun(COMPOUND_MIN_X, COMPOUND_MIN_Z, COMPOUND_GATE_MIN_X, COMPOUND_MIN_Z);
+            buildFenceRun(COMPOUND_GATE_MAX_X, COMPOUND_MIN_Z, COMPOUND_MAX_X, COMPOUND_MIN_Z);
+            buildFenceRun(COMPOUND_MIN_X, COMPOUND_MIN_Z, COMPOUND_MIN_X, COMPOUND_MAX_Z);
+            buildFenceRun(COMPOUND_MAX_X, COMPOUND_MIN_Z, COMPOUND_MAX_X, COMPOUND_MAX_Z);
+            buildFenceRun(COMPOUND_MIN_X, COMPOUND_MAX_Z, COMPOUND_MAX_X, COMPOUND_MAX_Z);
+
+            // delivery floor inside the fence
+            const floorGeo = new THREE.PlaneGeometry(COMPOUND_MAX_X - COMPOUND_MIN_X - 1.2, COMPOUND_MAX_Z - COMPOUND_MIN_Z - 1.2);
+            floorGeo.rotateX(-Math.PI / 2);
+            const floor = new THREE.Mesh(floorGeo, new THREE.MeshBasicMaterial({
+                color: 0x4ade80, transparent: true, opacity: 0.07, depthWrite: false
+            }));
+            floor.position.set((COMPOUND_MIN_X + COMPOUND_MAX_X) / 2, 0.02, (COMPOUND_MIN_Z + COMPOUND_MAX_Z) / 2);
+            scene.add(floor);
+            streetProps.push(floor);
+
+            // the safe house
+            buildLayeredHouse({
+                name: 'CASA SICURA',
+                x: 86, z: 46, w: 6, d: 4, h: 4.6,
+                palette: HOUSE_PALETTE,
+                maxFoliage: 1
+            });
+
+            // helipad marking
+            const pad = new THREE.Group();
+            pad.position.set(HELI_X, 0, HELI_Z);
+            const padDisc = new THREE.Mesh(new THREE.CircleGeometry(2.9, 32),
+                new THREE.MeshBasicMaterial({ color: 0x141418, transparent: true, opacity: 0.85 }));
+            padDisc.rotation.x = -Math.PI / 2;
+            padDisc.position.y = 0.025;
+            pad.add(padDisc);
+            const padRing = new THREE.Mesh(new THREE.RingGeometry(2.7, 2.95, 40),
+                new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false }));
+            padRing.rotation.x = -Math.PI / 2;
+            padRing.position.y = 0.032;
+            pad.add(padRing);
+            const hMat = new THREE.MeshBasicMaterial({ color: 0xf5f5f4, transparent: true, opacity: 0.9 });
+            for (const hx of [-0.6, 0.6]) {
+                const bar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.02, 1.7), hMat);
+                bar.position.set(hx, 0.036, 0);
+                pad.add(bar);
+            }
+            const cross = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.02, 0.2), hMat);
+            cross.position.set(0, 0.036, 0);
+            pad.add(cross);
+            scene.add(pad);
+            streetProps.push(pad);
+
+            collectionZone = { group: floor, ring: padRing, x: (COMPOUND_MIN_X + COMPOUND_MAX_X) / 2, z: (COMPOUND_MIN_Z + COMPOUND_MAX_Z) / 2 };
+            extractionZone = { group: pad, ring: padRing, x: HELI_X, z: HELI_Z };
+
+            buildHelicopter();
+        }
+
+        // ---- extraction helicopter: hover, spinning rotor, rope to the ground ----
+        function buildHelicopter() {
+            const g = new THREE.Group();
+            g.position.set(HELI_X, HELI_HOVER_Y, HELI_Z);
+
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x52525b, roughness: 0.45, metalness: 0.5 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.5, metalness: 0.4 });
+            const glassMat = new THREE.MeshStandardMaterial({ color: 0x9ecad8, roughness: 0.15, metalness: 0.2, transparent: true, opacity: 0.62 });
+
+            const body = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.25, 3.1), bodyMat);
+            body.position.z = 0.2;
+            body.castShadow = true;
+            g.add(body);
+
+            const nose = new THREE.Mesh(new THREE.SphereGeometry(0.75, 14, 10), glassMat);
+            nose.scale.set(0.85, 0.78, 1.1);
+            nose.position.set(0, 0.05, 1.7);
+            g.add(nose);
+
+            const tail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 3.0), bodyMat);
+            tail.position.set(0, 0.25, -2.6);
+            g.add(tail);
+
+            const fin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.9, 0.6), bodyMat);
+            fin.position.set(0, 0.6, -3.9);
+            g.add(fin);
+
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.25, 8), darkMat);
+            hub.position.set(0, 0.78, 0.2);
+            g.add(hub);
+
+            const rotor = new THREE.Group();
+            rotor.position.set(0, 0.95, 0.2);
+            for (let i = 0; i < 4; i++) {
+                const holder = new THREE.Group();
+                holder.rotation.y = (i / 4) * Math.PI * 2;
+                const blade = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.03, 4.4), darkMat);
+                blade.position.z = 2.2;
+                holder.add(blade);
+                rotor.add(holder);
+            }
+            g.add(rotor);
+
+            for (const sx of [-0.7, 0.7]) {
+                const skid = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 2.4), darkMat);
+                skid.position.set(sx, -0.85, 0.35);
+                g.add(skid);
+                for (const sz of [-0.7, 0.9]) {
+                    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.6, 0.08), darkMat);
+                    strut.position.set(sx, -0.55, sz);
+                    g.add(strut);
+                }
+            }
+
+            const winch = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.3), darkMat);
+            winch.position.set(0, -0.55, 0.8);
+            g.add(winch);
+
+            const ropeLen = HELI_HOVER_Y - 0.8;
+            const rope = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.035, 0.035, ropeLen, 5),
+                new THREE.MeshStandardMaterial({ color: 0xd6d3cd, roughness: 0.85 })
+            );
+            rope.position.set(0, -0.55 - ropeLen / 2, 0.8);
+            g.add(rope);
+
+            const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 8), new THREE.MeshBasicMaterial({ color: 0x34d399 }));
+            beacon.position.set(0, -0.5, 1.95);
+            g.add(beacon);
+
+            scene.add(g);
+            streetProps.push(g);
+            heli = { group: g, rotor: rotor, rope: rope, beacon: beacon, state: 'idle', t: 0, baseY: HELI_HOVER_Y, ropeLen: ropeLen };
         }
 
         function clearWorldProps() {
@@ -5825,6 +6135,8 @@
             staticColliders.length = 0;
             collectionZone = null;
             extractionZone = null;
+            heli = null;
+            extractionInProgress = false;
         }
 
         function spawnLevelPickups() {
@@ -5847,14 +6159,15 @@
             levelSummaryOpen = false;
             clearWearTrail();
             rebuildHouses();
+            buildPerimeter();
+            buildCompound();
             buildBarriers();
             buildStreetProps();
             buildMeadow();
             buildCrates();
             buildCars();
-            buildExtractionZones();
             clearCivilians();
-            const population = 6 + level * 1;
+            const population = 14 + level * 4;
             spawnCivilians(population);
             buildCradle();
             if (ENEMIES_ENABLED) spawnRouteZombies(4 + level * 2);
@@ -5898,16 +6211,58 @@
                     c.lid.rotation.x = -1.45 * c.lidT;
                 }
             }
-            if (collectionZone) {
-                collectionZone.ring.material.opacity = 0.45 + Math.sin(time * 0.003) * 0.2;
+            if (collectionZone && collectionZone.group) {
+                collectionZone.group.material.opacity = 0.055 + Math.sin(time * 0.0025) * 0.02;
             }
-            if (extractionZone) {
-                const hold = extractionHoldStart ? Math.min(1, (time - extractionHoldStart) / EXTRACTION_HOLD_MS) : 0;
-                extractionZone.ring.material.opacity = 0.3 + hold * 0.55;
-                extractionZone.ring.scale.setScalar(1 + hold * 0.04);
-                for (let i = 0; i < extractionZone.cols.length; i++) {
-                    extractionZone.cols[i].material.opacity = 0.16 + hold * 0.5;
+            // elicottero: rombo del rotore in loop continuo; il motore aggiorna
+            // gain/pan/lowpass in base alla distanza dal giocatore (volume che sale
+            // avvicinandosi), con smoothing per evitare scalini.
+            if (window.CometAudio && CometAudio.startWorldLoop) {
+                const heliAudible = gameStarted && !isGameOver && heli && heli.state !== 'done';
+                if (heliAudible) {
+                    const started = CometAudio.startWorldLoop('helicopter_rotor', {
+                        x: heli.group.position.x,
+                        z: heli.group.position.z,
+                        gain: 0.95
+                    });
+                    if (!started && time - lastHeliRotorAt > 3400) {
+                        // fallback sintetico se il campione non è disponibile
+                        lastHeliRotorAt = time;
+                        sfx('helicopter_rotor', {
+                            x: heli.group.position.x,
+                            z: heli.group.position.z,
+                            gain: 0.9
+                        });
+                    }
+                } else if (CometAudio.worldLoopActive('helicopter_rotor')) {
+                    CometAudio.stopWorldLoop('helicopter_rotor');
                 }
+            }
+
+            // helicopter: hover, rotor, and the takeoff with the player on the rope
+            if (heli && !paused && !levelSummaryOpen) {
+                heli.rotor.rotation.y += 0.85;
+                if (heli.state === 'takeoff') {
+                    heli.t += 16;
+                    heli.group.position.y += 0.032;
+                    heli.group.position.x += 0.018;
+                    const lift = Math.max(0, heli.group.position.y - heli.baseY);
+                    playerGroup.position.set(heli.group.position.x, lift, heli.group.position.z);
+                    if (lift > 16 || heli.t > 2800) {
+                        heli.state = 'done';
+                        endLevel();
+                    }
+                } else if (heli.state === 'idle') {
+                    heli.group.position.y = heli.baseY + Math.sin(time * 0.0016) * 0.35;
+                    const ready = civiliansSaved >= levelQuota;
+                    heli.beacon.material.color.setHex(ready ? 0x34d399 : 0xf87171);
+                    heli.rope.rotation.z = Math.sin(time * 0.0012) * 0.02;
+                }
+            }
+            if (extractionZone && extractionZone.ring) {
+                const ready = civiliansSaved >= levelQuota;
+                extractionZone.ring.material.color.setHex(ready ? 0x34d399 : 0xf87171);
+                extractionZone.ring.material.opacity = 0.45 + Math.sin(time * 0.004) * 0.22;
             }
         }
 
@@ -6211,8 +6566,6 @@
             pickups.length = 0;
             particles.forEach(p => scene.remove(p.mesh));
             particles.length = 0;
-            extractionHoldStart = 0;
-            updateExtractionHud(false, 0);
             resetBuildingDamageFx();
             playerGroup.position.set(-HALF_WIDTH + 8, 0, pathZAt(-HALF_WIDTH + 8));
             playerGroup.rotation.y = Math.PI / 2;
@@ -6726,7 +7079,7 @@
                 if (key === 'a' || e.code === 'KeyA') keys.a = true;
                 if (key === 's' || e.code === 'KeyS') keys.s = true;
                 if (key === 'd' || e.code === 'KeyD') keys.d = true;
-                if (key === 'h' || e.code === 'KeyH') keys.h = true;
+
                 if (e.key === 'ArrowUp') keys.ArrowUp = true;
                 if (e.key === 'ArrowLeft') keys.ArrowLeft = true;
                 if (e.key === 'ArrowDown') keys.ArrowDown = true;
@@ -6807,7 +7160,7 @@
                 if (key === 'a' || e.code === 'KeyA') keys.a = false;
                 if (key === 's' || e.code === 'KeyS') keys.s = false;
                 if (key === 'd' || e.code === 'KeyD') keys.d = false;
-                if (key === 'h' || e.code === 'KeyH') keys.h = false;
+
                 if (e.key === 'ArrowUp') keys.ArrowUp = false;
                 if (e.key === 'ArrowLeft') keys.ArrowLeft = false;
                 if (e.key === 'ArrowDown') keys.ArrowDown = false;
@@ -7075,6 +7428,7 @@
             for (let attempt = 0; attempt < 40; attempt++) {
                 const x = (Math.random() * 2 - 1) * (HALF_WIDTH - 3.5);
                 const z = pathZAt(x) + (Math.random() * 2 - 1) * 6;
+                if (!insidePlayable(x, z, 0.8)) continue;
 
                 if (playerGroup && Math.hypot(x - playerGroup.position.x, z - playerGroup.position.z) < 4.5) {
                     continue;
@@ -7904,67 +8258,36 @@
             return { x: cx, z: cz };
         }
 
-        // ---- holding H inside the extraction pad starts the next level ----
-        function updateExtractionHud(visible, progress) {
-            const el = document.getElementById('extraction-hud');
-            const bar = document.getElementById('extraction-bar');
-            if (!el || !bar) return;
-            if (visible !== extractionHudShown) {
-                extractionHudShown = visible;
-                el.classList.toggle('hidden', !visible);
-            }
-            if (!visible) {
-                if (extractionHudPct !== 0) { extractionHudPct = 0; bar.style.width = '0%'; }
-                return;
-            }
-            const pct = Math.round(progress * 100);
-            if (pct !== extractionHudPct) {
-                extractionHudPct = pct;
-                bar.style.width = pct + '%';
-                const label = document.getElementById('extraction-label');
-                if (label) label.textContent = 'ESFILTRAZIONE ' + pct + '% // TIENI PREMUTO H';
+        // ---- the extraction rope: touch it with the quota reached ----
+        function updateRopeTouch() {
+            if (!gameStarted || isGameOver || levelTransitioning || levelSummaryOpen || paused) return;
+            if (extractionInProgress || !heli || heli.state !== 'idle') return;
+            const p = playerGroup.position;
+            const dx = p.x - HELI_X, dz = p.z - HELI_Z;
+            if (dx * dx + dz * dz > 1.9 * 1.9) return;
+
+            if (civiliansSaved >= levelQuota) {
+                startExtraction();
+            } else if (performance.now() - heliQuotaWarnAt > 2500) {
+                heliQuotaWarnAt = performance.now();
+                showPickupToast('QUOTA NON RAGGIUNTA // ' + civiliansSaved + '/' + levelQuota + ' AL SICURO');
+                sfx('ui_denied');
+                // elicottero: quota mancante -> una riga negativa a caso
+                voiceSay('elicottero_negativo', { chance: 1, cooldown: 4000 });
             }
         }
 
-        function updateExtractionZone() {
-            if (!gameStarted || isGameOver || levelTransitioning || levelSummaryOpen || !playerGroup) return;
-            const now = performance.now();
-            const inZone = insideExtraction(playerGroup.position.x, playerGroup.position.z);
-
-            // civilians that reach the collection area are delivered and safe
-            for (const c of civilians) {
-                if (c.collected || c.infected || !c.rescued) continue;
-                if (insideCollection(c.group.position.x, c.group.position.z) ||
-                    insideExtraction(c.group.position.x, c.group.position.z)) collectCivilian(c);
-            }
-
-            if (!inZone) {
-                if (extractionHoldStart) {
-                    extractionHoldStart = 0;
-                    updateExtractionHud(false, 0);
-                    showPickupToast('ESFILTRAZIONE ANNULLATA');
-                }
-                return;
-            }
-            if (keys.h) {
-                if (!extractionHoldStart) {
-                    extractionHoldStart = now;
-                    sfx('ui_select');
-                }
-                const p = Math.min(1, (now - extractionHoldStart) / EXTRACTION_HOLD_MS);
-                updateExtractionHud(true, p);
-                if (p >= 1) {
-                    extractionHoldStart = 0;
-                    updateExtractionHud(false, 0);
-                    endLevel();
-                }
-            } else if (extractionHoldStart) {
-                extractionHoldStart = 0;
-                updateExtractionHud(false, 0);
-                showPickupToast('ESFILTRAZIONE ANNULLATA // TIENI PREMUTO H');
-            } else {
-                updateExtractionHud(true, 0);
-            }
+        function startExtraction() {
+            if (extractionInProgress) return;
+            extractionInProgress = true;
+            if (heli) { heli.state = 'takeoff'; heli.t = 0; }
+            isMouseDown = false;
+            isSpaceDown = false;
+            Object.keys(keys).forEach(k => { keys[k] = false; });
+            sfx('level_advance');
+            showPickupToast('ESFILTRAZIONE // QUOTA RAGGIUNTA');
+            // elicottero: quota raggiunta -> una riga positiva a caso
+            voiceSay('elicottero_positivo', { chance: 1, cooldown: 0 });
         }
 
         function updatePlayer() {
@@ -8030,8 +8353,8 @@
             // passi: solo mentre ci si muove (il motore limita la frequenza e varia il timbro)
             if (moveX !== 0 || moveZ !== 0) sfx('footstep');
 
-            // right end: collection area for the civilians, extraction pad with H
-            updateExtractionZone();
+            // compound: deliver civilians + touch the helicopter rope
+            updateRopeTouch();
 
             // Recover weapon recoil offset
             weaponRecoilOffset *= 0.75;
@@ -8347,7 +8670,8 @@
                     sx = playerGroup.position.x + Math.cos(ang) * rad;
                     sz = playerGroup.position.z + Math.sin(ang) * rad;
                     attempt++;
-                } while (attempt < 24 && (Math.abs(sx) > HALF_WIDTH - 2.5 || Math.abs(sz) > HALF_DEPTH - 1.5 || insideAnyHouse(sx, sz)));
+                } while (attempt < 40 && (Math.abs(sx) > HALF_WIDTH - 2.5 || Math.abs(sz) > HALF_DEPTH - 1.5 ||
+                    insideAnyHouse(sx, sz) || !insidePlayable(sx, sz, 1.5)));
                 sx = Math.max(-HALF_WIDTH + 2, Math.min(HALF_WIDTH - 2, sx));
                 sz = Math.max(-HALF_DEPTH + 1.2, Math.min(HALF_DEPTH - 1.2, sz));
             } else {
@@ -8421,8 +8745,11 @@
 
         // how many waves the player has already walked into
         function waveFromProgress() {
-            const px = playerGroup ? playerGroup.position.x : -HALF_WIDTH;
-            return 1 + Math.floor(Math.max(0, px + HALF_WIDTH) / WAVE_SECTOR);
+            const p = playerGroup ? playerGroup.position : { x: -HALF_WIDTH, z: 0 };
+            // along the street, then up into the wing
+            const alongStreet = Math.max(0, p.x + HALF_WIDTH);
+            const intoWing = Math.max(0, p.z - ARM_HALF_Z);
+            return 1 + Math.floor((alongStreet + intoWing) / WAVE_SECTOR);
         }
 
         // zombies ahead of the player (the ones that actually matter)
@@ -8433,17 +8760,28 @@
             return n;
         }
 
-        // a new zombie forms down the street, in front of the player
+        // a new zombie forms ahead of the player: down the street, or further
+        // up the wing once the player is inside the compound side
         function spawnZombieAhead() {
-            let x = playerGroup.position.x + WAVE_AHEAD_MIN;
-            let z = pathZAt(x);
-            for (let attempt = 0; attempt < 20; attempt++) {
+            const p = playerGroup.position;
+            const inWing = p.z > ARM_HALF_Z + 4;
+            let x = p.x, z = p.z;
+            for (let attempt = 0; attempt < 30; attempt++) {
                 const ahead = WAVE_AHEAD_MIN + Math.random() * (WAVE_AHEAD_MAX - WAVE_AHEAD_MIN);
-                x = playerGroup.position.x + ahead;
-                x = Math.max(-HALF_WIDTH + 2, Math.min(HALF_WIDTH - 5, x));
-                z = pathZAt(x) + (Math.random() - 0.5) * 8;
-                z = Math.max(-HALF_DEPTH + 1.2, Math.min(HALF_DEPTH - 1.2, z));
-                if (!insideAnyHouse(x, z)) break;
+                if (inWing) {
+                    x = p.x + (Math.random() - 0.5) * 24;
+                    z = p.z + ahead * 0.9;
+                    x = Math.max(WING_X0 + 2, Math.min(HALF_WIDTH - 3, x));
+                    z = Math.max(ARM_HALF_Z + 2, Math.min(WING_Z1 - 2, z));
+                } else {
+                    x = p.x + ahead;
+                    z = p.z + (Math.random() - 0.5) * 10;
+                    x = Math.max(-HALF_WIDTH + 2, Math.min(HALF_WIDTH - 5, x));
+                    z = Math.max(-ARM_HALF_Z + 2, Math.min(ARM_HALF_Z - 2, z));
+                }
+                if (insideAnyHouse(x, z)) continue;
+                if (!insidePlayable(x, z, 1.2)) continue;
+                break;
             }
             spawnZombie(x, z, x - 14);
             // they already smell the player: the wave comes down the street
@@ -8561,6 +8899,15 @@
             };
             for (const c of staticColliders) mark(c.minX, c.maxX, c.minZ, c.maxZ);
             for (const h of houses) for (const b of h.colliders) mark(b.minX, b.maxX, b.minZ, b.maxZ);
+            // outside the L: not walkable
+            for (let r = 0; r < NAV_H; r++) {
+                for (let c = 0; c < NAV_W; c++) {
+                    if (navBlocked[r * NAV_W + c]) continue;
+                    const cx = -HALF_WIDTH + (c + 0.5) * NAV_CELL;
+                    const cz = -HALF_DEPTH + (r + 0.5) * NAV_CELL;
+                    if (!insidePlayable(cx, cz, 0.7)) navBlocked[r * NAV_W + c] = 1;
+                }
+            }
         }
 
         function recomputeFlow(px, pz) {
@@ -9019,8 +9366,8 @@
                 const infected = civilians.filter(c => c.infected).length;
                 const missing = Math.max(0, levelQuota - civiliansSaved - escort);
                 let txt = 'MANCANO ' + missing;
-                if (civiliansSaved > levelQuota) txt = 'BONUS +' + ((civiliansSaved - levelQuota) * CIV_EXTRA_BONUS);
-                else if (missing === 0) txt = 'QUOTA OK';
+                if (civiliansSaved > levelQuota) txt = 'QUOTA OK · VAI ALLA CORDA';
+                else if (missing === 0) txt = 'VAI ALLA CORDA';
                 if (escort > 0 && missing > 0) txt += ' · ' + escort + ' AL SEGUITO';
                 if (babyCarried) txt += ' · NEONATO';
                 if (infected > 0) txt += ' · MORSI ' + infected;
@@ -9191,8 +9538,6 @@
             const lvlEnd = document.getElementById('level-end-overlay');
             if (lvlEnd) lvlEnd.classList.add('hidden');
             levelSummaryOpen = false;
-            extractionHoldStart = 0;
-            updateExtractionHud(false, 0);
 
             if (window.CometAudio) {
                 CometAudio.unlock();
@@ -9240,11 +9585,10 @@
             reloadState.key = null;
             reloadState.until = 0;
             lastVoiceChatterAt = 0;
+            lastHeliRotorAt = -1e9;
             killsSinceAmmoDrop = 0;
             clearBaby();
             babyCrib = null;
-            extractionHoldStart = 0;
-            updateExtractionHud(false, 0);
             levelSummaryOpen = false;
             const lvlEnd = document.getElementById('level-end-overlay');
             if (lvlEnd) lvlEnd.classList.add('hidden');
@@ -9303,7 +9647,7 @@
         let simPrevTime = 0;
 
         function simulate(time) {
-            if (gameStarted && !isGameOver && !levelSummaryOpen && !paused) {
+            if (gameStarted && !isGameOver && !levelSummaryOpen && !paused && !extractionInProgress) {
                 updatePlayer();
                 updateAimFromCursor();
                 updateReload(time);
@@ -9352,8 +9696,8 @@
             // audio: listener sul giocatore, ambienza attiva solo a partita in corso
             if (window.CometAudio) {
                 CometAudio.setListener(playerGroup.position.x, playerGroup.position.z);
-                CometAudio.setActive(gameStarted && !isGameOver && !levelSummaryOpen && !paused);
-                CometAudio.setThreat((levelSummaryOpen || paused) ? 0 : Math.min(1, zombies.length / 24 + Math.max(0, wave - 1) * 0.05));
+                CometAudio.setActive(gameStarted && !isGameOver && !levelSummaryOpen && !paused && !extractionInProgress);
+                CometAudio.setThreat((levelSummaryOpen || paused || extractionInProgress) ? 0 : Math.min(1, zombies.length / 24 + Math.max(0, wave - 1) * 0.05));
                 CometAudio.update(time);
             }
         }

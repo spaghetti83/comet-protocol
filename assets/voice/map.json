@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-11-23T20:21:30.383Z",
+  "generatedAt": "2026-11-26T17:39:50.536Z",
   "basePath": "assets/voice/",
   "note": "Battute scoperte automaticamente dalle sottocartelle di esclamazioni/. La categoria \"bomb\" è riservata ai lanci di ordigni; \"generic\" è la chiacchiera random.",
   "categories": {
@@ -106,6 +106,70 @@
         "gainApplied": 0.889,
         "bytes": 412962,
         "sha256": "3e7f8a42d4548e9fd980178e041c88e4628a39672a77999faf1f3b49605f758e"
+      }
+    ],
+    "elicottero_negativo": [
+      {
+        "file": "elicottero_negativo/impossibile_soldato.wav",
+        "source": "esclamazioni/elicottero/negativo/impossibile_soldato.mp3",
+        "duration": 1.639,
+        "peak": 0.55,
+        "rms": 0.1726,
+        "gainApplied": 0.562,
+        "bytes": 157466,
+        "sha256": "58b84e0ad1a1dd598de91fd5feb33df684433170d60fe9545abdbe3723f28d0b"
+      },
+      {
+        "file": "elicottero_negativo/nelle_tue_mani.wav",
+        "source": "esclamazioni/elicottero/negativo/nelle_tue_mani.mp3",
+        "duration": 3.012,
+        "peak": 0.55,
+        "rms": 0.1856,
+        "gainApplied": 0.55,
+        "bytes": 289208,
+        "sha256": "45a7f3db97576b81aafe747691ec74cb835bad6d52ed3f93414c8b0e50b15790"
+      },
+      {
+        "file": "elicottero_negativo/tutti_i_civili_in_salvo.wav",
+        "source": "esclamazioni/elicottero/negativo/tutti_i_civili_in_salvo.mp3",
+        "duration": 3.068,
+        "peak": 0.55,
+        "rms": 0.2001,
+        "gainApplied": 0.55,
+        "bytes": 294642,
+        "sha256": "42030edcafa0238c30c481bce67ebdac5fbe60b317fd67ba923703d33b03f74b"
+      }
+    ],
+    "elicottero_positivo": [
+      {
+        "file": "elicottero_positivo/figliolo.wav",
+        "source": "esclamazioni/elicottero/positivo/figliolo.mp3",
+        "duration": 2.818,
+        "peak": 0.55,
+        "rms": 0.2093,
+        "gainApplied": 0.567,
+        "bytes": 270640,
+        "sha256": "94f7fed2c3c5616dd1b534e995077ecb4611852fa8ca2dcbb72e44b93a7394e2"
+      },
+      {
+        "file": "elicottero_positivo/ottimo_lavoro.wav",
+        "source": "esclamazioni/elicottero/positivo/ottimo lavoro.mp3",
+        "duration": 2.931,
+        "peak": 0.55,
+        "rms": 0.2059,
+        "gainApplied": 0.555,
+        "bytes": 281428,
+        "sha256": "bc97212ccd9474abe71a1e72be429e7f41ce1990085b57b0abd7dc063a7fb076"
+      },
+      {
+        "file": "elicottero_positivo/ti_offro_una_birra.wav",
+        "source": "esclamazioni/elicottero/positivo/ti_offro_una_birra.mp3",
+        "duration": 2.917,
+        "peak": 0.55,
+        "rms": 0.2098,
+        "gainApplied": 0.55,
+        "bytes": 280154,
+        "sha256": "f2f6ba18aab4d84d9ae8399810d83918e1683e3f11806ce42c5e7773f0401294"
       }
     ],
     "energia": [
@@ -260,6 +324,8 @@
   "counts": {
     "baby": 1,
     "civili": 9,
+    "elicottero_negativo": 3,
+    "elicottero_positivo": 3,
     "energia": 4,
     "ferito": 2,
     "scontro_a_fuoco": 6,
