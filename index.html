@@ -151,7 +151,8 @@
             <svg class="hud-icon text-neutral-300" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="12" cy="14" r="5.4"></circle><path d="M9.5 8.6l2.5-3 2.5 3"></path>
             </svg>
-            <span id="grenade-name-text" class="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-neutral-300">GRANATA</span>
+            <span id="grenade-name-text" class="font-mono text-[9px] font-bold uppercase tracking-[0.16em] text-neutral-300">GRANATA FRAM.</span>
+            <span id="grenade-count-text" class="font-mono text-[10px] font-bold text-white">×1</span>
             <span id="grenade-spec-text" class="sr-only"></span>
             <div class="ml-auto h-[3px] w-20 overflow-hidden rounded-full bg-white/10">
                 <div id="grenade-bar-fill" class="h-full w-full rounded-full bg-amber-300"></div>
@@ -532,9 +533,8 @@
             buses[name] = g;
         });
 
-        // "orecchie": dopo un flash-stun il bus SFX si tappa per ~1.6 s.
-        // Questo filtro è in serie al bus, così il tinnito (instradato su bypass)
-        // resta udibile mentre tutto il resto suona attutito.
+        // "orecchie": filtro in serie al bus SFX, pronto per attenuare il mondo
+        // (tenuto a 20 kHz = aperto; il bypass resta per i suoni da non attutire).
         const muffle = ctx.createBiquadFilter();
         muffle.type = 'lowpass';
         muffle.frequency.value = 20000;
@@ -897,7 +897,7 @@
             crackle(ctx, out, t0 + 0.1, 5, { span: 0.4, amp: 0.035, hp: 2200 });
         });
 
-    def('weapon_dryfire', { name: 'arma scarica — click a vuoto', bus: 'ui', dur: 0.16, priority: 1, maxSimul: 3, world: false, reverb: 0, gain: 0.9, tags: ['weapon', 'ui'] },
+    def('weapon_dryfire', { name: 'arma scarica — click a vuoto', bus: 'ui', dur: 0.16, priority: 3, maxSimul: 3, world: false, reverb: 0, gain: 0.9, tags: ['weapon', 'ui'] },
         function (ctx, t0, out) {
             metalRing(ctx, out, t0, { f0: 1900, dur: 0.07, amp: 0.16, partials: [1, 2.4] });
             noiseBurst(ctx, out, t0 + 0.001, { dur: 0.02, amp: 0.12, type: 'bandpass', f0: 3200, q: 2 });
@@ -1012,27 +1012,6 @@
             tone(ctx, out, t0 + 0.25, { type: 'sine', f0: 52, f1: 30, dur: 1.4, amp: 0.20, attack: 0.12 });
         });
 
-    def('explosion_stun', { name: 'flash-stun — accecamento e tinnito', bus: 'sfx', dur: 2.0, priority: 3, maxSimul: 2, reverb: 0.55, tags: ['explosion', 'stun'] },
-        function (ctx, t0, out, opts, env) {
-            // flash: cluster acuto con attacco immediato
-            [2900, 4200, 5900, 7800].forEach(function (f, i) {
-                tone(ctx, out, t0, { type: 'sine', f0: f, dur: 0.28 + i * 0.05, amp: 0.13 / (1 + i * 0.5), attack: 0.002 });
-            });
-            noiseBurst(ctx, out, t0, { dur: 0.16, amp: 0.5, type: 'highpass', f0: 3200, q: 0.5 });
-            tone(ctx, out, t0, { type: 'sine', f0: 120, f1: 40, dur: 0.3, amp: 0.35, attack: 0.002 });
-            // scariche elettriche
-            for (let i = 0; i < 12; i++) {
-                const tt = t0 + 0.02 + Math.random() * 0.55;
-                noiseBurst(ctx, out, tt, { dur: rand(0.01, 0.035), amp: rand(0.05, 0.16), type: 'highpass', f0: rand(3000, 7000), q: 1.2 });
-            }
-            // tinnito: due sinusoidi che sfumano lentamente, sul percorso che bypassa
-            // il filtro "orecchie" (altrimenti il fischio verrebbe attutito e sparirebbe)
-            const ring = (env && env.bypass) ? env.bypass : out;
-            tone(ctx, ring, t0 + 0.05, { type: 'sine', f0: 4100, dur: 1.5, amp: 0.075, attack: 0.05 });
-            tone(ctx, ring, t0 + 0.05, { type: 'sine', f0: 6250, dur: 1.2, amp: 0.035, attack: 0.08 });
-        });
-
-    /* --------------------------- IMPATTI ------------------------------ */
     def('impact_wall', { name: 'proiettile su muro/terra', bus: 'sfx', dur: 0.18, priority: 0, minInterval: 32, maxSimul: 6, reverb: 0.08, gain: 0.9, tags: ['impact'] },
         function (ctx, t0, out) {
             noiseBurst(ctx, out, t0, { dur: 0.05, amp: 0.16, type: 'bandpass', f0: rand(1400, 2600), q: 1.4 });
@@ -1648,6 +1627,7 @@
     // probabilità + cooldown, quindi il personaggio non parla sempre.
 
     function loadVoice(mapPath) {
+        if (state.voice.loadPromise) return state.voice.loadPromise;   // single-flight
         if (!global.fetch) {
             state.voice.status = 'error';
             state.voice.error = 'fetch non disponibile';
@@ -1680,6 +1660,7 @@
             return null;
         });
         state.voice.loadPromise = p;
+        p.then(function () { state.voice.loadPromise = null; }, function () { state.voice.loadPromise = null; });
         return p;
     }
 
@@ -1688,26 +1669,31 @@
             const base = resolveUrl(map.basePath || 'assets/voice/');
             const out = Object.create(null);
             const cats = Object.keys(map.categories || {});
+            const tasks = [];
             for (let c = 0; c < cats.length; c++) {
                 const cat = cats[c];
                 const entries = map.categories[cat] || [];
                 for (let i = 0; i < entries.length; i++) {
-                    const meta = entries[i];
-                    try {
-                        const r = await global.fetch(resolveUrl(meta.file, base), { cache: 'force-cache' });
-                        if (!r.ok) throw new Error(meta.file + ' HTTP ' + r.status);
-                        const buf = await state.ctx.decodeAudioData(await r.arrayBuffer());
-                        (out[cat] = out[cat] || []).push({
-                            buffer: buf,
-                            duration: buf.duration,
-                            name: meta.file,
-                            source: meta.source || meta.file
-                        });
-                    } catch (e) {
-                        state.voice.errors++;
-                    }
+                    (function (cat, meta) {
+                        tasks.push((async function () {
+                            try {
+                                const r = await global.fetch(resolveUrl(meta.file, base), { cache: 'force-cache' });
+                                if (!r.ok) throw new Error(meta.file + ' HTTP ' + r.status);
+                                const buf = await state.ctx.decodeAudioData(await r.arrayBuffer());
+                                (out[cat] = out[cat] || []).push({
+                                    buffer: buf,
+                                    duration: buf.duration,
+                                    name: meta.file,
+                                    source: meta.source || meta.file
+                                });
+                            } catch (e) {
+                                state.voice.errors++;
+                            }
+                        })());
+                    })(cat, entries[i]);
                 }
             }
+            await Promise.all(tasks);
             state.voice.categories = out;
             state.voice.lines = Object.keys(out).reduce(function (n, k) { return n + out[k].length; }, 0);
             state.voice.generatedAt = map.generatedAt || '';
@@ -1940,18 +1926,6 @@
         if (state.recent.length > 12) state.recent.shift();
 
         if (/^explosion_|^car_explode/.test(id)) state.duck = Math.max(state.duck, 1);
-
-        // flash-stun: le orecchie si tappano, poi tornano (il tinnito resta sul bypass)
-        if (id === 'explosion_stun' && state.env && state.env.muffle) {
-            const f = state.env.muffle.frequency;
-            try {
-                f.cancelScheduledValues(t);
-                f.setValueAtTime(3400, t);
-                f.exponentialRampToValueAtTime(780, t + 0.06);
-                f.setValueAtTime(780, t + 0.32);
-                f.exponentialRampToValueAtTime(18000, t + 1.95);
-            } catch (e) { /* ignora */ }
-        }
 
         return { input: input, t0: t, ctx: ctx, cat: cat };
     }
@@ -2496,30 +2470,23 @@
         };
 
         // Grenade Types Catalog
+        // Due soli ordigni: granata a rimbalzo (miccia) e mortaio 60mm a impatto.
         const GRENADE_TYPES = {
-            mortar: {
-                id: 'mortar',
-                name: 'MORTAIO 60MM',
-                spec: 'RAGGIO: 8.0M // COLPO CURVO',
-                radius: 8.0,
-                fuse: 2400,
-                cooldown: 2800
-            },
             frag: {
                 id: 'frag',
                 name: 'GRANATA FRAM.',
-                spec: 'RAGGIO: 5.0M // ESPLOSIVA',
+                spec: 'RAGGIO 5M // RIMBALZA',
                 radius: 5.0,
                 fuse: 1800,
                 cooldown: 1400
             },
-            stun: {
-                id: 'stun',
-                name: 'FLASH-STUN MK2',
-                spec: 'RAGGIO: 6.5M // STORDISCE 4.5S',
-                radius: 6.5,
-                fuse: 1300,
-                cooldown: 1600
+            mortar: {
+                id: 'mortar',
+                name: 'MORTAIO 60MM',
+                spec: 'RAGGIO 8M // IMPATTO',
+                radius: 8.0,
+                fuse: 6000,          // solo rete di sicurezza: esplode all'impatto
+                cooldown: 2600
             }
         };
 
@@ -2646,6 +2613,10 @@
         let unlockedWeapons = ['vortex9'];
         let currentWeaponKey = 'vortex9';
         let currentGrenadeKey = 'frag';
+        // ordigni posseduti: si trovano lungo il cammino, si parte con una granata
+        let grenadeInventory = { frag: 1, mortar: 0 };
+        const GRENADE_MAX = { frag: 5, mortar: 3 };
+        const GRENADE_START = { frag: 1, mortar: 0 };
         let weaponLevels = {
             vortex9: 1,
             valkyrieAR: 1,
@@ -5525,7 +5496,7 @@
             score += 2;
             updateHUD();
             sfx('civil_rescue', { x: best.group.position.x, z: best.group.position.z });
-            voiceSay('civili', { chance: 0.7, cooldown: 7000 });
+            voiceSay('civili', { chance: 0.85, cooldown: 4000 });
             showPickupToast('CIVILE SALVATO // SEGUIMI');
             return true;
         }
@@ -5551,6 +5522,8 @@
                 if (!c.rescued && !c.collected && !c.infected && dP < CIV_FOLLOW_RADIUS) {
                     c.rescued = true;
                     sfx('civil_rescue', { x: c.group.position.x, z: c.group.position.z });
+                    // quando iniziano a seguirti: battuta di sollievo/richiesta
+                    voiceSay('civili', { chance: 0.9, cooldown: 3500 });
                     showPickupToast(c.profile.child ? 'BAMBINO AL SEGUITO' : (c.profile.sex === 'f' ? 'DONNA AL SEGUITO' : 'UOMO AL SEGUITO'));
                 }
 
@@ -5614,6 +5587,25 @@
                         az += (dzP / dP) * 0.6;
                     }
                     c.panic = nearestZ < 13 ? 1 : Math.max(0, c.panic - 0.04);
+                }
+
+                // zombi vicini: battuta di paura, non solo quando vengono colpiti.
+                // Con i follower il pericolo si misura sul gruppo.
+                if (!c.infected && !c.collected && time - (c.lastFearVoiceAt || 0) > 5000) {
+                    let threatZ = nearestZ;
+                    if (c.rescued) {
+                        threatZ = 99;
+                        for (const z of zombies) {
+                            const zx = c.group.position.x - z.group.position.x;
+                            const zz = c.group.position.z - z.group.position.z;
+                            const zd = Math.hypot(zx, zz);
+                            if (zd < threatZ) threatZ = zd;
+                        }
+                    }
+                    if (threatZ < 10) {
+                        c.lastFearVoiceAt = time;
+                        voiceSay('civili', { chance: 0.55, cooldown: 8000 });
+                    }
                 }
 
                 // terror is contagious: a screaming civilian spooks the neighbours
@@ -5840,6 +5832,8 @@
             spawnPickup('banana');
             spawnPickup('ammo');
             spawnPickup('ammo');
+            spawnPickup('grenade');
+            spawnPickup('mortar');
         }
 
         function buildLevel() {
@@ -6782,17 +6776,15 @@
                     const now = performance.now();
                     const gCooldown = GRENADE_TYPES[currentGrenadeKey].cooldown;
                     if (now - lastGrenadeTime >= gCooldown) {
-                        lastGrenadeTime = now;
-                        throwGrenade(now);
+                        if (throwGrenade(now)) lastGrenadeTime = now;
                     }
                 }
 
                 if ((key === 'q' || e.code === 'KeyQ') && !isGameOver) {
-                    currentGrenadeKey = currentGrenadeKey === 'frag' ? 'stun'
-                        : (currentGrenadeKey === 'stun' ? 'mortar' : 'frag');
+                    currentGrenadeKey = currentGrenadeKey === 'frag' ? 'mortar' : 'frag';
                     updateGrenadeHUD();
                     sfx('ui_select');
-                    showPickupToast(`ORDIGNO SELEZIONATO // ${GRENADE_TYPES[currentGrenadeKey].name}`);
+                    showPickupToast(`ORDIGNO // ${GRENADE_TYPES[currentGrenadeKey].name} ×${grenadeInventory[currentGrenadeKey] || 0}`);
                 }
 
                 // Weapon slots 1-4
@@ -6954,6 +6946,9 @@
 
             const specEl = document.getElementById('grenade-spec-text');
             if (specEl) specEl.textContent = gSpec.spec;
+
+            const countEl = document.getElementById('grenade-count-text');
+            if (countEl) countEl.textContent = '×' + (grenadeInventory[currentGrenadeKey] || 0);
         }
 
         function createBananaMesh() {
@@ -6999,6 +6994,57 @@
                 const round = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.16, 8), brass);
                 round.position.set(-0.08 + i * 0.08, 0.21, 0);
                 g.add(round);
+            }
+            return g;
+        }
+
+        // granata a frammentazione raccoglibile
+        function createFragPickupMesh() {
+            const g = new THREE.Group();
+            const body = new THREE.Mesh(
+                new THREE.SphereGeometry(0.26, 12, 10),
+                new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.5, metalness: 0.4 })
+            );
+            body.scale.set(1, 1.16, 1);
+            body.castShadow = true;
+            g.add(body);
+            const cap = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.09, 0.11, 0.14, 10),
+                new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.6 })
+            );
+            cap.position.y = 0.31;
+            g.add(cap);
+            const lever = new THREE.Mesh(
+                new THREE.BoxGeometry(0.05, 0.20, 0.03),
+                new THREE.MeshStandardMaterial({ color: 0xa1a1aa, roughness: 0.4, metalness: 0.6 })
+            );
+            lever.position.set(0.12, 0.28, 0);
+            lever.rotation.z = 0.3;
+            g.add(lever);
+            return g;
+        }
+
+        // ogiva da mortaio 60mm raccoglibile
+        function createMortarPickupMesh() {
+            const g = new THREE.Group();
+            const shellMat = new THREE.MeshStandardMaterial({ color: 0xb9a98a, roughness: 0.45, metalness: 0.45 });
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.62, 12), shellMat);
+            body.castShadow = true;
+            g.add(body);
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.26, 12), shellMat);
+            nose.position.y = 0.44;
+            g.add(nose);
+            const band = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.175, 0.175, 0.07, 12),
+                new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.6 })
+            );
+            band.position.y = -0.1;
+            g.add(band);
+            for (let f = 0; f < 4; f++) {
+                const fin = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.12, 0.02), shellMat);
+                fin.position.y = -0.26;
+                fin.rotation.y = (f / 4) * Math.PI * 2;
+                g.add(fin);
             }
             return g;
         }
@@ -7067,22 +7113,32 @@
                 ? { x: atX, z: atZ }
                 : findValidSpawnPoint(0.7);
             if (!pos) return;
-            const type = forcedType || (Math.random() < 0.42 ? 'banana' : 'ammo');
+            let type = forcedType;
+            if (!type) {
+                // banana, munizioni e ordigni si trovano lungo il cammino
+                const r = Math.random();
+                type = r < 0.30 ? 'banana' : (r < 0.76 ? 'ammo' : (r < 0.92 ? 'grenade' : 'mortar'));
+            }
 
             const pickupGroup = new THREE.Group();
             pickupGroup.position.set(pos.x, 0.55, pos.z);
 
+            const ringColor = type === 'banana' ? 0xfacc15
+                : (type === 'grenade' ? 0x86efac : (type === 'mortar' ? 0xfca5a5 : 0xd8c9a3));
             const ringGeo = new THREE.RingGeometry(0.55, 0.68, 24);
             ringGeo.rotateX(-Math.PI / 2);
             const ringMat = new THREE.MeshBasicMaterial({
-                color: type === 'banana' ? 0xfacc15 : 0xd8c9a3,
+                color: ringColor,
                 side: THREE.DoubleSide, transparent: true, opacity: 0.65
             });
             const ring = new THREE.Mesh(ringGeo, ringMat);
             ring.position.y = -0.51;
             pickupGroup.add(ring);
 
-            pickupGroup.add(type === 'banana' ? createBananaMesh() : createAmmoMesh());
+            const mesh = type === 'banana' ? createBananaMesh()
+                : (type === 'grenade' ? createFragPickupMesh()
+                    : (type === 'mortar' ? createMortarPickupMesh() : createAmmoMesh()));
+            pickupGroup.add(mesh);
 
             scene.add(pickupGroup);
             pickups.push({
@@ -7128,6 +7184,18 @@
                         showPickupToast(got > 0
                             ? 'MUNIZIONI // +' + got + ' ' + WEAPONS[key].name
                             : 'MUNIZIONI AL MASSIMO');
+                        sfx('pickup_ammo', { x: p.group.position.x, z: p.group.position.z });
+                    } else if (p.type === 'grenade' || p.type === 'mortar') {
+                        const key = p.type === 'grenade' ? 'frag' : 'mortar';
+                        const cap = GRENADE_MAX[key] || 3;
+                        if ((grenadeInventory[key] || 0) >= cap) {
+                            showPickupToast((key === 'frag' ? 'GRANATE' : 'MORTAI 60MM') + ' AL MASSIMO');
+                        } else {
+                            grenadeInventory[key] = (grenadeInventory[key] || 0) + 1;
+                            updateGrenadeHUD();
+                            showPickupToast((key === 'frag' ? 'GRANATA' : 'MORTAIO 60MM') +
+                                ' // ×' + grenadeInventory[key]);
+                        }
                         sfx('pickup_ammo', { x: p.group.position.x, z: p.group.position.z });
                     }
 
@@ -7545,6 +7613,14 @@
         // --- GRENADE MECHANICS (Key E: Frag & Stun Grenades) ---
         function throwGrenade(now) {
             const gSpec = GRENADE_TYPES[currentGrenadeKey];
+            if (!gSpec) return false;
+            if ((grenadeInventory[currentGrenadeKey] || 0) <= 0) {
+                showPickupToast(gSpec.name + ' // 0 DISPONIBILI · Q PER CAMBIARE');
+                sfx('ui_denied');
+                return false;
+            }
+            grenadeInventory[currentGrenadeKey]--;
+            updateGrenadeHUD();
             sfx('grenade_throw', { x: playerGroup.position.x, z: playerGroup.position.z });
             // il mortaio fischia mentre arriva: telegrafo sonoro di 2.4 s prima dell'impatto
             if (currentGrenadeKey === 'mortar') {
@@ -7569,18 +7645,15 @@
                 ? toTarget.normalize()
                 : new THREE.Vector3(Math.sin(playerGroup.rotation.y), 0, Math.cos(playerGroup.rotation.y));
 
-            // Build stylized monochrome grenade (cylindrical frag or hexagonal stun)
+            // Build the ordnance: frag grenade or 60mm mortar shell
             const grenadeGroup = new THREE.Group();
-            const isStun = currentGrenadeKey === 'stun';
             const isMortar = currentGrenadeKey === 'mortar';
 
-            const bodyGeo = isStun
-                ? new THREE.CylinderGeometry(0.20, 0.20, 0.52, 6)
-                : (isMortar
-                    ? new THREE.CylinderGeometry(0.17, 0.19, 0.72, 12)
-                    : new THREE.CylinderGeometry(0.24, 0.24, 0.42, 14));
+            const bodyGeo = isMortar
+                ? new THREE.CylinderGeometry(0.17, 0.19, 0.72, 12)
+                : new THREE.CylinderGeometry(0.24, 0.24, 0.42, 14);
             const bodyMat = new THREE.MeshStandardMaterial({
-                color: isStun ? 0xffffff : (isMortar ? 0xb9a98a : 0xe4e4e7),
+                color: isMortar ? 0xb9a98a : 0xe4e4e7,
                 roughness: 0.35,
                 metalness: 0.5
             });
@@ -7603,12 +7676,15 @@
                 }
             }
 
-            // Blinking fuse indicator ring
-            const fuseRingGeo = new THREE.TorusGeometry(0.26, 0.03, 8, 18);
-            fuseRingGeo.rotateX(Math.PI / 2);
-            const fuseRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-            const fuseRing = new THREE.Mesh(fuseRingGeo, fuseRingMat);
-            grenadeGroup.add(fuseRing);
+            // Blinking fuse indicator ring (frag only: the mortar is impact-fused)
+            let fuseRing = null;
+            if (!isMortar) {
+                const fuseRingGeo = new THREE.TorusGeometry(0.26, 0.03, 8, 18);
+                fuseRingGeo.rotateX(Math.PI / 2);
+                const fuseRingMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+                fuseRing = new THREE.Mesh(fuseRingGeo, fuseRingMat);
+                grenadeGroup.add(fuseRing);
+            }
 
             grenadeGroup.position.copy(spawnPos);
             scene.add(grenadeGroup);
@@ -7635,96 +7711,7 @@
                     (Math.random() - 0.5) * 0.35
                 )
             });
-        }
-
-        function triggerStunExplosion(pos) {
-            const radius = GRENADE_TYPES.stun.radius; // 6.5 units
-            sfx('explosion_stun', { x: pos.x, z: pos.z });
-            const now = performance.now();
-
-            // Sharp blinding flash camera shake
-            cameraShakeIntensity = Math.max(cameraShakeIntensity, 2.8);
-
-            // 1. Expanding Double Concentric Stun Rings on Ground
-            for (let r = 0; r < 2; r++) {
-                const ringGeo = new THREE.RingGeometry(radius - 0.35 - r * 0.8, radius - r * 0.8, 48);
-                ringGeo.rotateX(-Math.PI / 2);
-                const ringMat = new THREE.MeshBasicMaterial({
-                    color: 0xffffff,
-                    side: THREE.DoubleSide,
-                    transparent: true,
-                    opacity: 0.95
-                });
-                const ring = new THREE.Mesh(ringGeo, ringMat);
-                ring.position.set(pos.x, 0.09 + r * 0.03, pos.z);
-                scene.add(ring);
-
-                particles.push({
-                    mesh: ring,
-                    vel: new THREE.Vector3(0, 0, 0),
-                    life: 32,
-                    maxLife: 32,
-                    scaleDown: false
-                });
-            }
-
-            // 2. Blinding Flash Sphere
-            const flashGeo = new THREE.SphereGeometry(2.6, 20, 20);
-            const flashMat = new THREE.MeshBasicMaterial({
-                color: 0xffffff,
-                transparent: true,
-                opacity: 1.0
-            });
-            const flashMesh = new THREE.Mesh(flashGeo, flashMat);
-            flashMesh.position.copy(pos);
-            scene.add(flashMesh);
-
-            particles.push({
-                mesh: flashMesh,
-                vel: new THREE.Vector3(0, 0, 0),
-                life: 16,
-                maxLife: 16,
-                scaleDown: true
-            });
-
-            // 3. Electric Stun Sparks
-            for (let i = 0; i < 36; i++) {
-                const sparkGeo = new THREE.BoxGeometry(0.08, 0.08, 0.45);
-                const sparkMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
-                const sparkMesh = new THREE.Mesh(sparkGeo, sparkMat);
-                sparkMesh.position.copy(pos);
-
-                const angle = Math.random() * Math.PI * 2;
-                const speed = 0.22 + Math.random() * 0.45;
-                const vel = new THREE.Vector3(
-                    Math.cos(angle) * speed,
-                    0.08 + Math.random() * 0.25,
-                    Math.sin(angle) * speed
-                );
-                sparkMesh.lookAt(pos.clone().add(vel));
-
-                scene.add(sparkMesh);
-                particles.push({
-                    mesh: sparkMesh,
-                    vel: vel,
-                    life: 20 + Math.floor(Math.random() * 12),
-                    maxLife: 32,
-                    gravity: false
-                });
-            }
-
-            // 4. Stun & Disorient All Enemies within 6.5m for 4.5 seconds
-            for (let j = 0; j < zombies.length; j++) {
-                const z = zombies[j];
-                const dx = z.group.position.x - pos.x;
-                const dz = z.group.position.z - pos.z;
-                const dist = Math.sqrt(dx * dx + dz * dz);
-
-                if (dist <= radius + z.radius) {
-                    z.stunnedUntil = now + 4500;
-                    z.stunHalo.visible = true;
-                }
-            }
+            return true;
         }
 
         function grenadeBounceCircle(g, box, bounce) {
@@ -7785,6 +7772,11 @@
                     // 1. floor
                     if (g.group.position.y <= g.radius) {
                         g.group.position.y = g.radius;
+                        if (g.type === 'mortar') {
+                            // il 60mm esplode all'impatto, senza rimbalzare
+                            g.impact = true;
+                            break;
+                        }
                         if (Math.abs(g.vel.y) > 0.03) {
                             g.vel.y = -g.vel.y * restitution;
                             g.vel.x *= groundFriction;
@@ -7847,32 +7839,41 @@
                     }
                 }
 
+                if (g.impact) {
+                    // impatto al suolo del mortaio
+                    triggerMortarExplosion(g.group.position.clone());
+                    scene.remove(g.group);
+                    grenades.splice(i, 1);
+                    continue;
+                }
+
                 g.group.rotation.x += g.angVel.x;
                 g.group.rotation.y += g.angVel.y;
                 g.group.rotation.z += g.angVel.z;
 
-                // 4. Fuse Blinking & Detonation
                 const elapsed = time - g.spawnTime;
                 const progress = elapsed / g.fuseDuration;
-                const blinkFreq = 0.015 + progress * 0.06;
-                g.fuseRing.visible = Math.sin(elapsed * blinkFreq) > 0;
 
-                // ticchettio della miccia: accelera man mano che la carica è pronta
-                if (g.nextTickAt === undefined) g.nextTickAt = elapsed;
-                if (elapsed >= g.nextTickAt) {
-                    g.nextTickAt = elapsed + Math.max(110, 420 - progress * 280);
-                    sfx('fuse_tick', {
-                        x: g.group.position.x,
-                        z: g.group.position.z,
-                        gain: 0.55 + progress * 0.45
-                    });
+                if (g.type === 'frag') {
+                    // 4. Fuse Blinking & Detonation (solo granata)
+                    const blinkFreq = 0.015 + progress * 0.06;
+                    if (g.fuseRing) g.fuseRing.visible = Math.sin(elapsed * blinkFreq) > 0;
+
+                    // ticchettio della miccia: accelera man mano che la carica è pronta
+                    if (g.nextTickAt === undefined) g.nextTickAt = elapsed;
+                    if (elapsed >= g.nextTickAt) {
+                        g.nextTickAt = elapsed + Math.max(110, 420 - progress * 280);
+                        sfx('fuse_tick', {
+                            x: g.group.position.x,
+                            z: g.group.position.z,
+                            gain: 0.55 + progress * 0.45
+                        });
+                    }
                 }
 
                 if (elapsed >= g.fuseDuration) {
-                    if (g.type === 'stun') {
-                        triggerStunExplosion(g.group.position.clone());
-                    } else if (g.type === 'mortar') {
-                        triggerMortarExplosion(g.group.position.clone());
+                    if (g.type === 'mortar') {
+                        triggerMortarExplosion(g.group.position.clone());   // rete di sicurezza
                     } else {
                         triggerGrenadeExplosion(g.group.position.clone());
                     }
@@ -8330,14 +8331,7 @@
             armR.add(arMesh);
             g.add(armR);
 
-            const haloGeo = new THREE.TorusGeometry(0.42, 0.035, 8, 20);
-            haloGeo.rotateX(Math.PI / 2);
-            const stunHalo = new THREE.Mesh(haloGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
-            stunHalo.position.y = 1.95;
-            stunHalo.visible = false;
-            g.add(stunHalo);
-
-            return { group: g, legL: legL, legR: legR, armL: armL, armR: armR, head: head, stunHalo: stunHalo };
+            return { group: g, legL: legL, legR: legR, armL: armL, armR: armR, head: head };
         }
 
         function spawnZombie(spawnX, spawnZ, patrolTarget) {
@@ -8376,8 +8370,6 @@
                 group: zGroup,
                 rig: rig,
                 type: type,
-                stunHalo: rig.stunHalo,
-                stunnedUntil: 0,
                 hp: hpBase,
                 maxHp: hpBase,
                 speed: Math.min(ZOMBIE_SPEED_MAX * speedMult, speedBase * speedMult) * (0.85 + Math.random() * 0.3),
@@ -8716,15 +8708,6 @@
 
             for (let i = 0; i < zombies.length; i++) {
                 const z = zombies[i];
-
-                if (z.stunnedUntil > time) {
-                    z.stunHalo.visible = true;
-                    z.stunHalo.rotation.z += 0.15;
-                    z.group.rotation.y += 0.05;
-                    continue;
-                } else if (z.stunHalo.visible) {
-                    z.stunHalo.visible = false;
-                }
 
                 // -- some of them stop to feed on the remains of the fallen
                 if (z.feedingUntil && time < z.feedingUntil) {
@@ -9135,19 +9118,22 @@
             const gCooldown = GRENADE_TYPES[currentGrenadeKey].cooldown;
             const elapsed = now - lastGrenadeTime;
             const ratio = Math.min(1, Math.max(0, elapsed / gCooldown));
+            const gCount = grenadeInventory[currentGrenadeKey] || 0;
             const grenadeFill = document.getElementById('grenade-bar-fill');
             const grenadeStatus = document.getElementById('grenade-status-text');
             if (grenadeFill) {
-                grenadeFill.style.width = `${ratio * 100}%`;
+                grenadeFill.style.width = (gCount > 0 ? ratio * 100 : 0) + '%';
             }
             if (grenadeStatus) {
-                if (ratio >= 1) {
+                if (gCount <= 0) {
+                    grenadeStatus.textContent = 'VUOTA';
+                    grenadeStatus.style.color = '#71717a';
+                } else if (ratio >= 1) {
                     grenadeStatus.textContent = 'PRONTA';
-                    grenadeStatus.className = 'text-xs font-black font-mono text-white tracking-wider';
+                    grenadeStatus.style.color = '';
                 } else {
-                    const remaining = ((gCooldown - elapsed) / 1000).toFixed(1);
-                    grenadeStatus.textContent = `RICARICA ${remaining}s`;
-                    grenadeStatus.className = 'text-xs font-bold font-mono text-neutral-400 tracking-wider';
+                    grenadeStatus.textContent = ((gCooldown - elapsed) / 1000).toFixed(1) + 's';
+                    grenadeStatus.style.color = '#a1a1aa';
                 }
             }
         }
@@ -9262,6 +9248,10 @@
             levelSummaryOpen = false;
             const lvlEnd = document.getElementById('level-end-overlay');
             if (lvlEnd) lvlEnd.classList.add('hidden');
+            currentGrenadeKey = 'frag';
+            grenadeInventory = { frag: GRENADE_START.frag, mortar: GRENADE_START.mortar };
+            lastGrenadeTime = -2000;
+            updateGrenadeHUD();
             level = 1;
             levelTransitioning = false;
             equipWeapon('vortex9');
